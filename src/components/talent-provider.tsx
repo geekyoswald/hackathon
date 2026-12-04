@@ -25,7 +25,7 @@ import {
   type LinkedWork,
   type Audit,
   type AiCall,
-  ownedByCompany,
+  companyScope,
   demoCompanyName,
 } from "@/lib/talent";
 import type { User } from "@supabase/supabase-js";
@@ -404,13 +404,8 @@ function useTalentState() {
   };
   // Companies only see their own requirements and challenges.
   const scope = { demo, userId: user?.id, demoCompany: demoCompanyName };
-  const companyView = role === "Company";
-  const visibleChallenges = companyView
-    ? challenges.filter((c) => ownedByCompany(c, scope))
-    : challenges;
-  const visibleRequirements = companyView
-    ? requirements.filter((r) => ownedByCompany(r, scope))
-    : requirements;
+  const all = { challenges, requirements, submissions, evidence, linkedWork, audit };
+  const visible = role === "Company" ? companyScope(all, scope) : all;
   return {
     role,
     setRole,
@@ -420,20 +415,20 @@ function useTalentState() {
     busy,
     error,
     setError,
-    challenges: visibleChallenges,
+    challenges: visible.challenges,
     setChallenges,
-    requirements: visibleRequirements,
+    requirements: visible.requirements,
     setRequirements,
-    evidence,
+    evidence: visible.evidence,
     setEvidence,
-    submissions,
+    submissions: visible.submissions,
     setSubmissions,
-    linkedWork,
+    linkedWork: visible.linkedWork,
     setLinkedWork,
-    connections,
+    connections: role === "Company" ? [] : connections,
     setConnections,
-    audit,
-    calls,
+    audit: visible.audit,
+    calls: role === "Company" ? [] : calls,
     mockAi,
     setMockAi,
     demoProfile,

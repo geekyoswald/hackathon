@@ -72,6 +72,7 @@ import {
   requirementStage,
   requirementStages,
   demoCompanyName,
+  companyDomain,
   type MatchResult,
   type Submission,
   linkedWorkEvidence,
@@ -928,7 +929,7 @@ export function SubmissionsView() {
   const t = useTalent();
   const [selected, setSelected] = useState<Submission | null>(null);
   return (
-    <TalentLayout title="My submissions">
+    <TalentLayout title="My submissions" allow={["Student"]}>
       <Heading
         title="My submissions"
         description="Follow each submission from practical work to human-validated evidence."
@@ -1063,7 +1064,7 @@ export function SubmissionsView() {
 export function ProfileView() {
   const t = useTalent();
   return (
-    <TalentLayout title="My competency profile">
+    <TalentLayout title="My competency profile" allow={["Student"]}>
       <Heading
         title="My competency profile"
         description="Reviewed competencies, real context, and sharing on your terms."
@@ -1237,7 +1238,7 @@ export function RequirementsView({ startCreating = false }: { startCreating?: bo
             owner_id: t.user?.id ?? "",
             title: content.title,
             company: r.company,
-            domain: r.company.includes("MedSense") ? "Healthcare" : "Logistics",
+            domain: companyDomain(r.company),
             description: content.context,
             content: content as NonNullable<Json>,
             ai_original: (original ?? content) as NonNullable<Json>,
@@ -1257,7 +1258,7 @@ export function RequirementsView({ startCreating = false }: { startCreating?: bo
           id,
           title: content.title,
           company: r.company,
-          domain: r.company.includes("MedSense") ? "Healthcare" : "Logistics",
+          domain: companyDomain(r.company),
           description: content.context,
           type,
           hours: content.estimated_time_hours,
@@ -1280,7 +1281,7 @@ export function RequirementsView({ startCreating = false }: { startCreating?: bo
     }
   }
   return (
-    <TalentLayout title="Company requirements">
+    <TalentLayout title="Company requirements" allow={["Company", "Admin"]}>
       <Heading
         title="Requirements"
         description="Turn a job or project requirement into a practical, human-approved challenge."
@@ -1592,7 +1593,9 @@ export function RequirementsView({ startCreating = false }: { startCreating?: bo
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <Badge status={r.status}>{r.status}</Badge>
+                <Badge status={requirementStage(r, t.challenges, t.submissions)}>
+                  {requirementStage(r, t.challenges, t.submissions)}
+                </Badge>
                 <Button variant="outline" size="sm" onClick={() => setSelected(r.id)}>
                   View requirement <ArrowUpRight />
                 </Button>
@@ -1626,7 +1629,7 @@ export function RequirementsView({ startCreating = false }: { startCreating?: bo
 }
 export function ReviewView() {
   return (
-    <TalentLayout title="Review queue">
+    <TalentLayout title="Review queue" allow={["University Reviewer"]}>
       <Heading title="Review queue" />
       <ReviewQueue />
     </TalentLayout>
@@ -1656,6 +1659,9 @@ function ReviewQueue() {
       }
     }
     t.setChallenges((list) => list.map((v) => (v.id === c.id ? { ...v, status: "Published" } : v)));
+    t.setRequirements((list) =>
+      list.map((r) => (r.id === c.requirement_id ? { ...r, status: "Published" } : r)),
+    );
     t.addAudit("Challenge approved and published", c.original, c.content);
     toast.success("Challenge approved and published");
     setReviewChallenge(null);
@@ -1805,7 +1811,7 @@ export function ReviewDetailView({ id }: { id: string }) {
   const s = t.submissions.find((v) => v.id === id);
   if (!s)
     return (
-      <TalentLayout title="Review submission">
+      <TalentLayout title="Review submission" allow={["University Reviewer"]}>
         <Empty
           title="Submission not found"
           description="It may have been removed, or you do not have access to it."
@@ -1889,7 +1895,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
     }
   }
   return (
-    <TalentLayout title="Review submission">
+    <TalentLayout title="Review submission" allow={["University Reviewer"]}>
       <Button asChild variant="ghost">
         <Link to="/review">
           <ArrowLeft />
@@ -2043,7 +2049,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
 }
 export function MatchesView() {
   return (
-    <TalentLayout title="Competency search">
+    <TalentLayout title="Competency search" allow={["Admin", "Company"]}>
       <Heading title="Competency search" />
       <CompetencySearch />
     </TalentLayout>
@@ -2109,7 +2115,7 @@ function CompetencySearch() {
               ? {
                   requirement: r,
                   candidates,
-                  domain: r.company.includes("MedSense") ? "Healthcare" : "Logistics",
+                  domain: companyDomain(r.company),
                 }
               : { requirement_id: r.id },
           ),

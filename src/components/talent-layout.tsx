@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   Compass,
@@ -50,9 +50,18 @@ const navStudent = [
   { to: "/submissions" as const, label: "My submissions", icon: Files },
   { to: "/profile" as const, label: "My competency profile", icon: UserRound },
 ];
-export function TalentLayout({ children, title }: { children: ReactNode; title: string }) {
+export function TalentLayout({
+  children,
+  title,
+  allow,
+}: {
+  children: ReactNode;
+  title: string;
+  allow?: Role[];
+}) {
   const t = useTalent();
   const location = useLocation();
+  const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const name = t.demo
@@ -116,7 +125,7 @@ export function TalentLayout({ children, title }: { children: ReactNode; title: 
               >
                 <n.icon />
                 {n.label}
-                {n.to === "/submissions" && t.submissions.length > 0 && (
+                {n.to === "/submissions" && t.role === "Student" && t.submissions.length > 0 && (
                   <span className="nav-count">{t.submissions.length}</span>
                 )}
               </Link>
@@ -161,7 +170,10 @@ export function TalentLayout({ children, title }: { children: ReactNode; title: 
               <select
                 aria-label="Viewing as"
                 value={t.role}
-                onChange={(e) => t.setRole(e.target.value as Role)}
+                onChange={(e) => {
+                  t.setRole(e.target.value as Role);
+                  void navigate({ to: "/" });
+                }}
               >
                 {(t.demo ? allRoles : (t.account?.roles ?? ["Student"])).map((r) => (
                   <option key={r}>{r}</option>
@@ -253,7 +265,20 @@ export function TalentLayout({ children, title }: { children: ReactNode; title: 
               </Button>
             </div>
           )}
-          {children}
+          {!allow || allow.includes(t.role) ? (
+            children
+          ) : (
+            <div className="empty">
+              <ShieldCheck />
+              <h3>Not available for this role</h3>
+              <p>
+                This page is not part of the {t.role} workspace.{" "}
+                <Link to="/" className="card-link">
+                  Go to overview
+                </Link>
+              </p>
+            </div>
+          )}
           <footer className="app-footer">
             <span>
               <GraduationCap />

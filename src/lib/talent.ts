@@ -692,6 +692,38 @@ export function ownedByCompany(
     : !!scope.userId && item.owner_id === scope.userId;
 }
 export const demoCompanyName = "ElbeLogistik GmbH";
+export const companyDomain = (company: string) =>
+  company.includes("MedSense") ? "Healthcare" : "Logistics";
+/** Everything a company screen may read: own rows, and student data only once shared. */
+export function companyScope<
+  C extends { id: string; company: string; owner_id?: string },
+  R extends { company: string; owner_id?: string },
+  S extends { challenge_id: string },
+  E extends { visible: boolean },
+  W extends { visible: boolean },
+  A extends { actor: string },
+>(
+  data: {
+    challenges: C[];
+    requirements: R[];
+    submissions: S[];
+    evidence: E[];
+    linkedWork: W[];
+    audit: A[];
+  },
+  scope: { demo: boolean; userId?: string | undefined; demoCompany: string },
+) {
+  const challenges = data.challenges.filter((c) => ownedByCompany(c, scope));
+  const own = new Set(challenges.map((c) => c.id));
+  return {
+    challenges,
+    requirements: data.requirements.filter((r) => ownedByCompany(r, scope)),
+    submissions: data.submissions.filter((s) => own.has(s.challenge_id)),
+    evidence: data.evidence.filter((e) => e.visible),
+    linkedWork: data.linkedWork.filter((w) => w.visible),
+    audit: data.audit.filter((a) => a.actor === (scope.demo ? scope.demoCompany : "You")),
+  };
+}
 export const demoCandidates: Candidate[] = [
   {
     student_id: "lena",

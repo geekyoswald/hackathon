@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  companyScope,
   initialChallenges,
+  initialEvidence,
+  initialLinkedWork,
   initialRequirements,
   initialSubmissions,
   ownedByCompany,
@@ -14,14 +17,14 @@ describe("Company pipeline status", () => {
     expect(requirementStage(req, [], [])).toBe("Draft");
   });
   it("is In review while its challenge waits for a reviewer", () => {
-    expect(requirementStage(req, [{ id: "c1", requirement_id: "r1", status: "In review" }], [])).toBe(
-      "In review",
-    );
+    expect(
+      requirementStage(req, [{ id: "c1", requirement_id: "r1", status: "In review" }], []),
+    ).toBe("In review");
   });
   it("is Published once its challenge is published", () => {
-    expect(requirementStage(req, [{ id: "c1", requirement_id: "r1", status: "Published" }], [])).toBe(
-      "Published",
-    );
+    expect(
+      requirementStage(req, [{ id: "c1", requirement_id: "r1", status: "Published" }], []),
+    ).toBe("Published");
   });
   it("shows Candidates once reviewed work exists for its published challenge", () => {
     const human = { results: [], not_evaluable_notes: [] };
@@ -55,6 +58,29 @@ describe("Demo data", () => {
     expect(r?.status).toBe(c?.status);
   });
   it("seeds one submission awaiting review", () => {
-    expect(initialSubmissions.filter((s) => s.status === pendingReviewStatus && !s.human)).toHaveLength(1);
+    expect(
+      initialSubmissions.filter((s) => s.status === pendingReviewStatus && !s.human),
+    ).toHaveLength(1);
+  });
+});
+
+describe("Company isolation", () => {
+  it("hides other companies' rows and unshared student data", () => {
+    const view = companyScope(
+      {
+        challenges: initialChallenges,
+        requirements: initialRequirements,
+        submissions: initialSubmissions,
+        evidence: initialEvidence,
+        linkedWork: initialLinkedWork,
+        audit: [{ actor: "Dr. Anna Weber" }, { actor: "ElbeLogistik GmbH" }],
+      },
+      { demo: true, demoCompany: "ElbeLogistik GmbH" },
+    );
+    expect(view.challenges.map((c) => c.company)).toEqual(["ElbeLogistik GmbH"]);
+    expect(view.submissions.map((s) => s.id)).toEqual(["lena-submission"]);
+    expect(view.evidence.every((e) => e.visible)).toBe(true);
+    expect(view.linkedWork.every((w) => w.visible)).toBe(true);
+    expect(view.audit).toEqual([{ actor: "ElbeLogistik GmbH" }]);
   });
 });
