@@ -1,0 +1,48 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796384528489,
+      "tag": "0000_talent_pool_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796384997965,
+      "tag": "0001_atomic_review_and_demo_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796385255526,
+      "tag": "0002_audit_approval_and_opportunity_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796386578826,
+      "tag": "0003_company_scoped_challenge_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796389498053,
+      "tag": "0004_add_linked_work",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796390046769,
+      "tag": "0005_fix_linked_work_review_request",
+      "breakpoints": true
+    }
+  ]
+}
