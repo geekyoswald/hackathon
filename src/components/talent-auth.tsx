@@ -79,18 +79,9 @@ export function AuthView() {
           </Link>
         </div>
         <div>
-          <h1>
-            Your potential.
-            <br />
-            Proven in practice.
-          </h1>
-          <p>
-            Otto von Guericke University Magdeburg
-            <br />
-            An internal, human-reviewed talent community.
-          </p>
+          <h1>Sign in</h1>
+          <p>Otto von Guericke University Magdeburg</p>
         </div>
-        <div className="text-xs">University-managed · Student-controlled</div>
       </section>
       <section className="auth-form-area">
         <div>
@@ -136,17 +127,17 @@ export function AuthView() {
             <>
               <h2>
                 {mode === "signup"
-                  ? "Join your university workspace."
+                  ? "Create account"
                   : mode === "forgot"
-                    ? "Reset your password."
-                    : "Welcome to your next chapter."}
+                    ? "Reset password"
+                    : "Sign in"}
               </h2>
               <p>
                 {mode === "signup"
                   ? "Create your student account. Other roles are assigned by the university."
                   : mode === "forgot"
                     ? "We’ll send a secure link to your email address."
-                    : "Sign in to OVGU Talent Pool."}
+                    : "Use your university account."}
               </p>
               {error && (
                 <div role="alert" className="error-banner">

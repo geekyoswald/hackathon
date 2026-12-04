@@ -2,8 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RequirementsView } from "@/components/talent-views";
 import { meta } from "@/lib/talent";
 export const Route = createFileRoute("/requirements")({
-  validateSearch: (search: Record<string, unknown>): { new?: boolean } =>
-    search["new"] === true || search["new"] === "true" ? { new: true } : {},
+  validateSearch: (search: Record<string, unknown>): { new?: boolean; id?: string } => ({
+    ...(search["new"] === true || search["new"] === "true" ? { new: true } : {}),
+    ...(typeof search["id"] === "string" ? { id: search["id"] } : {}),
+  }),
   head: () =>
     meta(
       "Company requirements",
@@ -13,5 +15,5 @@ export const Route = createFileRoute("/requirements")({
 });
 function RequirementsPage() {
   const search = Route.useSearch();
-  return <RequirementsView startCreating={search.new === true} />;
+  return <RequirementsView startCreating={search.new === true} openId={search.id} />;
 }

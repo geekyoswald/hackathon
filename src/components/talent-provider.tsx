@@ -236,6 +236,7 @@ function useTalentState() {
           challenge_title: e.challenge_title,
           visible: e.visible,
           status: e.status,
+          reviewer: "University reviewer",
         })),
     );
     setConnections(

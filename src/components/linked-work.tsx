@@ -67,9 +67,30 @@ type NewWork = Omit<
   id?: string;
 };
 
+export function useSetWorkSharing() {
+  const t = useTalent();
+  return async (work: LinkedWork, visible: boolean) => {
+    if (!t.demo) {
+      const result = await supabase.from("linked_work").update({ visible }).eq("id", work.id);
+      if (result.error) {
+        toast.error(result.error.message);
+        return;
+      }
+    }
+    t.setLinkedWork((list) => list.map((w) => (w.id === work.id ? { ...w, visible } : w)));
+    t.addAudit(
+      "Linked work sharing changed",
+      { title: work.title, visible: work.visible },
+      { title: work.title, visible },
+    );
+    toast.success(visible ? "Linked work shared" : "Linked work is private");
+  };
+}
+
 export function LinkedWorkSection() {
   const t = useTalent();
   const doiLookup = useServerFn(lookupDoi);
+  const setVisible = useSetWorkSharing();
   const [pending, setPending] = useState("");
   const [doi, setDoi] = useState("");
   const [plainLink, setPlainLink] = useState("");
@@ -313,23 +334,6 @@ export function LinkedWorkSection() {
     } finally {
       setPending("");
     }
-  }
-
-  async function setVisible(work: LinkedWork, visible: boolean) {
-    if (!t.demo) {
-      const result = await supabase.from("linked_work").update({ visible }).eq("id", work.id);
-      if (result.error) {
-        toast.error(result.error.message);
-        return;
-      }
-    }
-    t.setLinkedWork((list) => list.map((w) => (w.id === work.id ? { ...w, visible } : w)));
-    t.addAudit(
-      "Linked work sharing changed",
-      { title: work.title, visible: work.visible },
-      { title: work.title, visible },
-    );
-    toast.success(visible ? "Linked work shared" : "Linked work is private");
   }
 
   async function suggestSkills(work: LinkedWork) {

@@ -78,14 +78,14 @@ import {
   linkedWorkEvidence,
   sortCandidateEvidence,
   type Candidate,
+  type EvidenceLevel,
 } from "@/lib/talent";
 import { submitWork, validateSubmission } from "@/lib/talent.functions";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
-import lab from "@/assets/talent-lab.jpg.asset.json";
 import { toast } from "sonner";
 import { EvidenceBadge } from "@/components/evidence-badge";
-import { LinkedWorkSection } from "@/components/linked-work";
+import { LinkedWorkSection, useSetWorkSharing } from "@/components/linked-work";
 export function Heading({
   eyebrow,
   title,
@@ -125,13 +125,18 @@ export function Badge({ children, status }: { children: ReactNode; status?: stri
     </span>
   );
 }
+export function AiLabel() {
+  return (
+    <div className="ai-note">
+      <Sparkles />
+      AI-generated <span>· human-reviewed</span>
+    </div>
+  );
+}
 export function AiWhy({ value }: { value: unknown }) {
   return (
     <>
-      <div className="ai-note">
-        <Sparkles />
-        AI-generated <span>· human-reviewed</span>
-      </div>
+      <AiLabel />
       <details className="why">
         <summary>Why?</summary>
         {typeof value === "string" ? <p>{value}</p> : <pre>{JSON.stringify(value, null, 2)}</pre>}
@@ -153,23 +158,12 @@ const dateLabel = (date: string) =>
 export function ChallengeCard({
   challenge,
   featured = false,
-  photo = false,
 }: {
   challenge: Challenge;
   featured?: boolean;
-  photo?: boolean;
 }) {
   return (
-    <article
-      className={`challenge-card ${featured ? "featured" : ""} ${photo ? "photo-card" : ""}`}
-    >
-      {photo && (
-        <img
-          className="challenge-photo"
-          src={lab.url}
-          alt="University students analysing sensor data in a laboratory"
-        />
-      )}
+    <article className={`challenge-card ${featured ? "featured" : ""}`}>
       <div className="challenge-card-body">
         <div className="company-line">
           <span className="company-logo">
@@ -327,71 +321,120 @@ function useSetSharing() {
     toast.success(visible ? `${e.name} is visible to companies` : `${e.name} is private`);
   };
 }
+type SkillChip = {
+  key: string;
+  name: string;
+  level: string;
+  badge: EvidenceLevel;
+  visible: boolean;
+  source: string;
+  sourceKind: "Source challenge" | "Linked work";
+  result: string;
+  reviewer: string;
+  date: string;
+  challengeId?: string | undefined;
+  share: (visible: boolean) => void;
+};
 function SkillChips() {
   const t = useTalent();
   const setSharing = useSetSharing();
-  const [open, setOpen] = useState<Evidence | null>(null);
-  const source = open ? t.challenges.find((c) => c.title === open.challenge_title) : undefined;
-  if (t.evidence.length === 0)
+  const setWorkSharing = useSetWorkSharing();
+  const [openKey, setOpenKey] = useState("");
+  const chips: SkillChip[] = [
+    ...t.evidence.map((e) => ({
+      key: e.id,
+      name: e.name,
+      level: e.level,
+      badge: "Verified" as const,
+      visible: e.visible,
+      source: e.challenge_title,
+      sourceKind: "Source challenge" as const,
+      result: statusLabel[e.status] ?? e.status,
+      reviewer: e.reviewer ?? "University reviewer",
+      date: e.date,
+      challengeId: t.challenges.find((c) => c.title === e.challenge_title)?.id,
+      share: (visible: boolean) => void setSharing(e, visible),
+    })),
+    ...t.linkedWork.flatMap((w) =>
+      w.suggestions
+        .filter((s) => s.status !== "suggested")
+        .map((s) => ({
+          key: s.id,
+          name: skillName(s.skill_id),
+          level: s.level[0]?.toUpperCase() + s.level.slice(1),
+          badge: (s.status === "reviewed" ? "Reviewed" : "Linked") as EvidenceLevel,
+          visible: w.visible,
+          source: w.title,
+          sourceKind: "Linked work" as const,
+          result: s.evidence,
+          reviewer: s.reviewer_name ?? "Not reviewed",
+          date: w.created_at.slice(0, 10),
+          share: (visible: boolean) => void setWorkSharing(w, visible),
+        })),
+    ),
+  ];
+  const sorted = sortCandidateEvidence(chips.map((c) => ({ ...c, evidence_level: c.badge })));
+  const open = sorted.find((c) => c.key === openKey);
+  if (!chips.length)
     return (
       <Empty
-        title="No reviewed skills yet"
+        title="No skills yet"
         description="Skills appear here after a university reviewer approves your work."
       />
     );
   return (
     <>
       <div className="skill-chips">
-        {t.evidence.map((e) => (
-          <div className="skill-chip" key={e.id}>
+        {sorted.map((c) => (
+          <div className="skill-chip" key={c.key}>
             <button
               type="button"
               className="skill-chip-name"
-              onClick={() => setOpen(e)}
-              aria-label={`Show source challenge for ${e.name}`}
+              onClick={() => setOpenKey(c.key)}
+              aria-label={`Show details for ${c.name}`}
             >
-              <strong>{e.name}</strong>
-              <EvidenceBadge level="Verified" />
-              <span>{e.level}</span>
+              <strong>{c.name}</strong>
+              <EvidenceBadge level={c.badge} />
+              <span>{c.level}</span>
             </button>
             <label className="skill-chip-share">
               <Switch
-                aria-label={`Share ${e.name} with companies`}
-                checked={e.visible}
-                onCheckedChange={(visible) => void setSharing(e, visible)}
+                aria-label={`Share ${c.name} from ${c.source} with companies`}
+                checked={c.visible}
+                onCheckedChange={c.share}
               />
-              {e.visible ? "Shared" : "Private"}
+              {c.visible ? "Shared" : "Private"}
             </label>
           </div>
         ))}
       </div>
-      <Sheet open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
+      <Sheet open={!!open} onOpenChange={(v) => !v && setOpenKey("")}>
         <SheetContent>
           <SheetHeader>
             <SheetTitle>{open?.name}</SheetTitle>
-            <SheetDescription>Source challenge</SheetDescription>
+            <SheetDescription>{open?.sourceKind}</SheetDescription>
           </SheetHeader>
           {open && (
             <div className="side-panel">
-              <h3>{open.challenge_title}</h3>
-              {source && (
-                <p className="text-xs text-muted-foreground">
-                  {source.company} · {source.domain}
-                </p>
-              )}
-              {source && <p>{source.description}</p>}
+              <h3>{open.source}</h3>
+              <EvidenceBadge level={open.badge} />
               <dl>
-                <dt>Result</dt>
-                <dd>{statusLabel[open.status] ?? open.status}</dd>
+                <dt>{open.badge === "Verified" ? "Result" : "Evidence"}</dt>
+                <dd>{open.result}</dd>
                 <dt>Level</dt>
                 <dd>{open.level}</dd>
-                <dt>Reviewed</dt>
+                <dt>Reviewer</dt>
+                <dd>{open.reviewer}</dd>
+                <dt>Date</dt>
                 <dd>{dateLabel(open.date)}</dd>
                 <dt>Visibility</dt>
-                <dd>{open.visible ? "Shared with companies" : "Private"}</dd>
+                <dd>
+                  {open.visible ? "Shared with companies" : "Private"}
+                  {open.sourceKind === "Linked work" && " (applies to the whole linked item)"}
+                </dd>
               </dl>
-              {source && (
-                <Link to="/challenges/$id" params={{ id: source.id }} className="card-link">
+              {open.challengeId && (
+                <Link to="/challenges/$id" params={{ id: open.challengeId }} className="card-link">
                   Open challenge <ArrowRight />
                 </Link>
               )}
@@ -423,7 +466,7 @@ export function OverviewView() {
       {open.length ? (
         <div className="challenge-grid">
           {open.map((c, i) => (
-            <ChallengeCard key={c.id} challenge={c} featured={i === 0} photo={i === 1} />
+            <ChallengeCard key={c.id} challenge={c} featured={i === 0} />
           ))}
         </div>
       ) : (
@@ -468,7 +511,11 @@ function CompanyOverview() {
         return (
           <div className="list-row" key={r.id}>
             <div className="min-w-0">
-              <h3>{r.title}</h3>
+              <h3>
+                <Link to="/requirements" search={{ id: r.id }}>
+                  {r.title}
+                </Link>
+              </h3>
               <p>{r.description}</p>
             </div>
             <ol className="stage-track" aria-label={`Status: ${stage}`}>
@@ -510,7 +557,7 @@ function AdminOverview() {
   return (
     <TalentLayout title="Competency search">
       <Heading title="Competency search" />
-      <CompetencySearch />
+      <CompetencySearch directoryOnly />
     </TalentLayout>
   );
 }
@@ -539,10 +586,7 @@ export function ChallengesView() {
   );
   return (
     <TalentLayout title="Explore challenges">
-      <Heading
-        title="Challenges"
-        description="Practical, university-approved challenges. Open to every student until the deadline."
-      />
+      <Heading title="Challenges" />
       <div className="toolbar">
         <div className="search-input">
           <Search />
@@ -577,7 +621,6 @@ export function ChallengesView() {
       </div>
       <div className="section-heading">
         <h2>{list.length} challenges</h2>
-        <span className="text-xs text-muted-foreground">Human-approved · No CV needed</span>
       </div>
       <div className="challenge-grid">
         {list.map((c, i) => (
@@ -932,7 +975,6 @@ export function SubmissionsView() {
     <TalentLayout title="My submissions" allow={["Student"]}>
       <Heading
         title="My submissions"
-        description="Follow each submission from practical work to human-validated evidence."
         action={
           <Button asChild variant="outline">
             <Link to="/challenges">
@@ -999,17 +1041,6 @@ export function SubmissionsView() {
           </div>
         ))
       )}
-      <div className="detail-section mt-6">
-        <div className="flex flex-wrap gap-3 items-center text-xs text-muted-foreground">
-          <span>Submitted</span>
-          <ArrowRight size={13} />
-          <span>AI assessed</span>
-          <ArrowRight size={13} />
-          <span>Human validated</span>
-          <ArrowRight size={13} />
-          <span>Added to profile</span>
-        </div>
-      </div>
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
@@ -1065,10 +1096,7 @@ export function ProfileView() {
   const t = useTalent();
   return (
     <TalentLayout title="My competency profile" allow={["Student"]}>
-      <Heading
-        title="My competency profile"
-        description="Reviewed competencies, real context, and sharing on your terms."
-      />
+      <Heading title="My competency profile" />
       <div className="profile-heading">
         <span className="avatar">
           {t.demo ? "LF" : (t.account?.profile.display_name ?? "You").slice(0, 2).toUpperCase()}
@@ -1097,7 +1125,7 @@ export function ProfileView() {
       </div>
       <div className="section-heading">
         <div>
-          <h2>Competencies & sharing consent</h2>
+          <h2>Verified competencies</h2>
           <p>
             Companies can see only competencies you make visible. Your original work stays private.
           </p>
@@ -1105,23 +1133,28 @@ export function ProfileView() {
       </div>
       <CompetencyTable consent />
       {t.role === "Student" && <LinkedWorkSection />}
-      <div className="detail-section mt-7">
-        <h2>Evidence is yours to keep</h2>
-        <p>
-          Companies cannot change or delete your evidence. They may only decide whether it is
-          sufficient for a particular opportunity. You can change sharing preferences at any time.
-        </p>
-      </div>
     </TalentLayout>
   );
 }
-export function RequirementsView({ startCreating = false }: { startCreating?: boolean }) {
+export function RequirementsView({
+  startCreating = false,
+  openId,
+}: {
+  startCreating?: boolean;
+  openId?: string | undefined;
+}) {
   const t = useTalent();
   const [creating, setCreating] = useState(startCreating);
   useEffect(() => {
     if (startCreating) setCreating(true);
   }, [startCreating]);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(openId ?? null);
+  useEffect(() => {
+    if (openId) {
+      setSelected(openId);
+      setCreating(false);
+    }
+  }, [openId]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [company, setCompany] = useState("ElbeLogistik GmbH");
@@ -1284,7 +1317,6 @@ export function RequirementsView({ startCreating = false }: { startCreating?: bo
     <TalentLayout title="Company requirements" allow={["Company", "Admin"]}>
       <Heading
         title="Requirements"
-        description="Turn a job or project requirement into a practical, human-approved challenge."
         action={
           canCreate && (
             <Button
@@ -1373,8 +1405,7 @@ export function RequirementsView({ startCreating = false }: { startCreating?: bo
             </div>
             <AiWhy value={r.skills} />
           </div>
-          <div className="trust-banner">
-            <UsersRound />
+          <div className="coverage-line">
             <div>
               <strong>
                 {t.demo
@@ -1631,11 +1662,11 @@ export function ReviewView() {
   return (
     <TalentLayout title="Review queue" allow={["University Reviewer"]}>
       <Heading title="Review queue" />
-      <ReviewQueue />
+      <ReviewQueue history />
     </TalentLayout>
   );
 }
-function ReviewQueue() {
+function ReviewQueue({ history = false }: { history?: boolean }) {
   const t = useTalent();
   const [reviewChallenge, setReviewChallenge] = useState<Challenge | null>(null);
   const eligible = canPublish(t.role);
@@ -1782,7 +1813,7 @@ function ReviewQueue() {
           description="New challenge drafts, assessed submissions and linked-work requests will appear here."
         />
       )}
-      {reviewed.length > 0 && (
+      {history && reviewed.length > 0 && (
         <>
           <div className="section-heading mt-8">
             <h2>Reviewed</h2>
@@ -1882,6 +1913,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
                 challenge_title: challenge.title,
                 visible: false,
                 status: r.status,
+                reviewer: "Dr. Anna Weber",
               })),
           ]);
       }
@@ -2055,7 +2087,7 @@ export function MatchesView() {
     </TalentLayout>
   );
 }
-function CompetencySearch() {
+function CompetencySearch({ directoryOnly = false }: { directoryOnly?: boolean }) {
   const t = useTalent();
   const [requirement, setRequirement] = useState(t.requirements[0]?.id ?? "");
   const [result, setResult] = useState<MatchResult | null>(null);
@@ -2135,30 +2167,32 @@ function CompetencySearch() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      <div className="toolbar mb-6">
-        <select
-          aria-label="Select requirement"
-          className="field flex-1"
-          value={requirement}
-          onChange={(e) => {
-            setRequirement(e.target.value);
-            setResult(null);
-          }}
-        >
-          {t.requirements.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.company} — {r.title}
-            </option>
-          ))}
-        </select>
-        <Button
-          disabled={t.busy || !requirement || (!t.demo && t.role !== "Admin")}
-          onClick={match}
-        >
-          <Sparkles />
-          Find evidence matches
-        </Button>
-      </div>
+      {!directoryOnly && (
+        <div className="toolbar mb-6">
+          <select
+            aria-label="Select requirement"
+            className="field flex-1"
+            value={requirement}
+            onChange={(e) => {
+              setRequirement(e.target.value);
+              setResult(null);
+            }}
+          >
+            {t.requirements.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.company} — {r.title}
+              </option>
+            ))}
+          </select>
+          <Button
+            disabled={t.busy || !requirement || (!t.demo && t.role !== "Admin")}
+            onClick={match}
+          >
+            <Sparkles />
+            Find evidence matches
+          </Button>
+        </div>
+      )}
       {result ? (
         <>
           <div className="section-heading">
@@ -2281,10 +2315,6 @@ function CompetencySearch() {
         </>
       ) : (
         <>
-          <div className="section-heading">
-            <h2>Visible competency directory</h2>
-            <span className="text-xs text-muted-foreground">Synthetic student examples</span>
-          </div>
           {(t.demo ? directory : [])
             .filter((c) =>
               `${c.name} ${c.domain} ${c.evidence.map((e) => skillName(e.skill_id)).join(" ")}`
@@ -2333,7 +2363,7 @@ function CompetencySearch() {
                 </span>
               </div>
             ))}
-          {!t.demo && (
+          {!t.demo && !directoryOnly && (
             <Empty
               title="Select a requirement to find shared evidence"
               description="Only administrators can request candidate matching for live accounts."
@@ -2358,10 +2388,7 @@ export function AuditView() {
   const [tab, setTab] = useState<"audit" | "ai">("audit");
   return (
     <TalentLayout title="Audit log">
-      <Heading
-        title="Audit log"
-        description="AI originals, human edits, approvals, and consent changes remain distinguishable."
-      />
+      <Heading title="Audit log" />
       <div className="toolbar">
         <Button variant={tab === "audit" ? "default" : "outline"} onClick={() => setTab("audit")}>
           <ScrollText />
@@ -2446,10 +2473,7 @@ export function AuditView() {
 export function DataProtectionView() {
   return (
     <TalentLayout title="Data protection">
-      <Heading
-        title="Data protection"
-        description="Privacy and human oversight are part of every step in OVGU Talent Pool."
-      />
+      <Heading title="Data protection" />
       <div className="max-w-3xl">
         <div className="detail-section">
           <h2>What is stored</h2>
@@ -2500,7 +2524,7 @@ export function DataProtectionView() {
           </Button>
         </div>
         <div className="detail-section">
-          <h2>AI supports. Humans decide.</h2>
+          <h2>AI use and human oversight</h2>
           <p>
             n8n processes AI requests through a secure server proxy. Suggestions are validated
             against defined schemas, labelled, and retained separately from human decisions.
@@ -2544,10 +2568,7 @@ export function SettingsView() {
   }, [t.demo, t.account?.profile, t.demoProfile]);
   return (
     <TalentLayout title="Settings">
-      <Heading
-        title="Settings"
-        description="Profile information, account access, and prototype settings."
-      />
+      <Heading title="Settings" />
       <section className="detail-section">
         <h2>Workspace</h2>
         <div className="form-actions">

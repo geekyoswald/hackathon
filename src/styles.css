@@ -311,92 +311,6 @@
   font-size: 11px;
   height: 35px;
 }
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 25px;
-}
-.stat-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 19px 20px;
-  box-shadow: var(--shadow-soft);
-}
-.stat-label {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--muted-foreground);
-  font-weight: 500;
-}
-.stat-label svg {
-  width: 16px;
-  height: 16px;
-  color: var(--muted-foreground);
-}
-.stat-value {
-  font-size: 29px;
-  line-height: 1.5;
-  font-weight: 750;
-  margin: 6px 0 3px;
-}
-.stat-foot {
-  font-size: 10px;
-  color: var(--muted-foreground);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.stat-foot svg {
-  width: 12px;
-  height: 12px;
-  color: var(--success);
-}
-.stat-foot .positive {
-  color: var(--success);
-  font-weight: 600;
-}
-.trust-banner {
-  display: flex;
-  gap: 13px;
-  align-items: center;
-  padding: 15px 18px;
-  background: var(--success-soft);
-  color: var(--success);
-  border: 1px solid color-mix(in oklch, var(--success) 16%, transparent);
-  border-radius: 6px;
-  margin-bottom: 28px;
-}
-.trust-banner > svg {
-  width: 21px;
-  height: 21px;
-  flex-shrink: 0;
-}
-.trust-banner strong {
-  font-size: 11px;
-  font-weight: 700;
-  display: block;
-  margin-bottom: 3px;
-}
-.trust-banner p {
-  font-size: 10px;
-  line-height: 1.6;
-}
-.trust-banner a {
-  margin-left: auto;
-  font-size: 10px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  white-space: nowrap;
-}
-.trust-banner a svg {
-  width: 14px;
-  height: 14px;
-}
 .section-heading {
   display: flex;
   align-items: center;
@@ -581,31 +495,6 @@
 }
 .featured .card-link {
   color: var(--primary-foreground);
-}
-.challenge-card.photo-card .challenge-card-body {
-  padding-right: 40%;
-}
-.challenge-card.photo-card h3 {
-  font-size: 19px;
-}
-.challenge-photo {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 46px;
-  width: 34%;
-  object-fit: cover;
-  object-position: 40% center;
-}
-.challenge-card.photo-card .company-line {
-  position: relative;
-  z-index: 1;
-}
-.challenge-card.photo-card .company-line .badge {
-  margin-left: 0;
-}
-.challenge-card.photo-card .challenge-meta {
-  gap: 10px;
 }
 .lower-grid {
   display: grid;
@@ -1160,12 +1049,6 @@
   .challenge-card h3 {
     font-size: 24px;
   }
-  .stats-grid {
-    gap: 24px;
-  }
-  .stat-card {
-    padding: 22px 24px;
-  }
 }
 @media (max-width: 1150px) {
   .app-shell {
@@ -1184,20 +1067,8 @@
     grid-template-columns: minmax(0, 1fr) 235px;
     gap: 18px;
   }
-  .challenge-card.photo-card .challenge-card-body {
-    padding-right: 24px;
-  }
-  .challenge-photo {
-    display: none;
-  }
   .profile-brief div {
     display: none;
-  }
-  .stats-grid {
-    gap: 12px;
-  }
-  .stat-card {
-    padding: 16px;
   }
   .role-select > span {
     display: none;
@@ -1246,9 +1117,6 @@
   }
   .page h1 {
     font-size: 24px;
-  }
-  .stats-grid {
-    grid-template-columns: 1fr 1fr;
   }
   .lower-grid {
     grid-template-columns: 1fr;
@@ -1355,29 +1223,6 @@
   .page-heading .quiet-button {
     font-size: 10px;
     padding: 0 9px;
-  }
-  .stats-grid {
-    gap: 10px;
-  }
-  .stat-card {
-    padding: 15px 13px;
-  }
-  .stat-label {
-    font-size: 10px;
-  }
-  .stat-value {
-    font-size: 27px;
-  }
-  .stat-foot {
-    font-size: 9px;
-  }
-  .trust-banner {
-    padding: 13px;
-    gap: 10px;
-    align-items: flex-start;
-  }
-  .trust-banner a {
-    display: none;
   }
   .challenge-grid {
     grid-template-columns: 1fr;
@@ -1499,9 +1344,6 @@
   }
   .table-note {
     line-height: 1.7;
-  }
-  .challenge-photo {
-    display: none;
   }
 }
 
@@ -1960,4 +1802,18 @@
   .linked-work-add form > div {
     flex-direction: column;
   }
+}
+.coverage-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  margin: 18px 0;
+  font-size: 12px;
+}
+.coverage-line p {
+  color: var(--muted-foreground);
+}
+.list-row h3 a:hover {
+  text-decoration: underline;
 }

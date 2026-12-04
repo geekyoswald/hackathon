@@ -9,16 +9,13 @@ import {
   ScrollText,
   Settings,
   LogOut,
-  Bell,
   ChevronDown,
-  ArrowUpRight,
   Menu,
   X,
   LoaderCircle,
   BriefcaseBusiness,
   UsersRound,
   Search,
-  GraduationCap,
   LogIn,
 } from "lucide-react";
 import {
@@ -63,7 +60,6 @@ export function TalentLayout({
   const location = useLocation();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
-  const [notifications, setNotifications] = useState(false);
   const name = t.demo
     ? t.role === "Student"
       ? "Lena Fischer"
@@ -131,8 +127,7 @@ export function TalentLayout({
               </Link>
             ))}
         </nav>
-        <div className="nav-label mt-7">Trust & transparency</div>
-        <nav>
+        <nav className="mt-7">
           <Link
             to="/audit"
             className={`nav-link ${location.pathname === "/audit" ? "active" : ""}`}
@@ -180,34 +175,6 @@ export function TalentLayout({
                 ))}
               </select>
             </label>
-            <div className="relative desktop-only">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Notifications"
-                title="Notifications"
-                onClick={() => setNotifications(!notifications)}
-              >
-                <Bell className="text-muted-foreground" />
-              </Button>
-              {notifications && (
-                <div className="notification-popover">
-                  <strong>Notifications</strong>
-                  <p>
-                    {t.demo
-                      ? "Your sensor-data evidence has been validated by Dr. Anna Weber."
-                      : "Your submitted work and review updates appear in My submissions."}
-                  </p>
-                  <Link
-                    to="/submissions"
-                    className="card-link mt-3"
-                    onClick={() => setNotifications(false)}
-                  >
-                    View submissions <ArrowUpRight />
-                  </Link>
-                </div>
-              )}
-            </div>
             <DropdownMenu>
               <DropdownMenuTrigger className="profile-brief" aria-label="Account menu">
                 <span className="avatar">
@@ -280,10 +247,6 @@ export function TalentLayout({
             </div>
           )}
           <footer className="app-footer">
-            <span>
-              <GraduationCap />
-              Otto von Guericke University Magdeburg
-            </span>
             <div>
               <span>
                 {t.demo ? "Prototype · All data is fictional" : "Private university workspace"}

@@ -95,6 +95,7 @@ export type Evidence = {
   challenge_title: string;
   visible: boolean;
   status: string;
+  reviewer?: string;
 };
 export type EvidenceLevel = "Verified" | "Reviewed" | "Linked";
 export type WorkSuggestion = {
@@ -436,6 +437,7 @@ export const initialEvidence: Evidence[] = [
     date: "2026-11-24",
     challenge_title: demoContent.title,
     visible: i !== 2,
+    reviewer: "Dr. Anna Weber",
     status: i === 2 ? "partially_demonstrated" : "demonstrated",
   })),
   {
@@ -446,6 +448,7 @@ export const initialEvidence: Evidence[] = [
     domain: "Research",
     date: "2026-10-19",
     challenge_title: "Visualising campus energy use",
+    reviewer: "Dr. Anna Weber",
     visible: true,
     status: "demonstrated",
   },
