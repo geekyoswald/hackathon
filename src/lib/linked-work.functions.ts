@@ -42,11 +42,14 @@ export const lookupDoi = createServerFn({ method: "POST" })
       _role: "student",
     });
     if (!student) throw new Error("Only student accounts can add linked work.");
-    const response = await fetch(`https://api.openalex.org/works/https://doi.org/${doi}`, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(20000),
-      redirect: "manual",
-    });
+    const response = await fetch(
+      `https://api.openalex.org/works/doi:${encodeURIComponent(doi).replaceAll("%2F", "/")}`,
+      {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(20000),
+        redirect: "manual",
+      },
+    );
     if (!response.ok) {
       console.error(`OpenAlex [${response.status}]: ${await response.text()}`);
       throw new Error(

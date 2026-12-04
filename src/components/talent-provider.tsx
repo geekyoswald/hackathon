@@ -84,6 +84,8 @@ function useTalentState() {
       if (active) {
         setUser(data.user);
         setReady(true);
+        // Returning from GitHub consent: reopen the private account, not the demo.
+        if (data.user && sessionStorage.getItem("ovgu-github-connecting")) setDemo(false);
       }
     });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {

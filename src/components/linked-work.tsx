@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -12,6 +13,7 @@ import {
   LoaderCircle,
   LockKeyhole,
   Plus,
+  RefreshCw,
   Sparkles,
   Star,
   Trash2,
@@ -26,6 +28,8 @@ import { TalentLayout } from "@/components/talent-layout";
 import { useTalent } from "@/components/talent-provider";
 import { supabase } from "@/integrations/supabase/client";
 import { lookupDoi } from "@/lib/linked-work.functions";
+import { fetchPublicRepos, fetchReadme, githubOAuthEnabled, type RepoWork } from "@/lib/github";
+import { mockOrcidProvider } from "@/lib/orcid";
 import {
   catalog,
   canPublish,
@@ -39,6 +43,7 @@ import {
 import type { Json } from "@/integrations/supabase/types";
 
 const skillName = (id: string) => catalog.find((s) => s.id === id)?.name ?? id;
+const githubPendingKey = "ovgu-github-connecting";
 const today = () => new Date().toISOString().slice(0, 10);
 function WorkEmpty({ title, description }: { title: string; description: string }) {
   return (
@@ -100,6 +105,15 @@ export function LinkedWorkSection() {
   const [repository, setRepository] = useState("");
   const [pdf, setPdf] = useState<File | null>(null);
   const github = t.connections.find((c) => c.provider === "github");
+  const repos = useQuery({
+    queryKey: ["github-repos", github?.account_label],
+    enabled: !t.demo && !!github,
+    queryFn: () => fetchPublicRepos(github?.account_label ?? ""),
+  });
+  const repoOptions: RepoWork[] = t.demo
+    ? initialLinkedWork.filter((w) => w.type === "repo")
+    : (repos.data ?? []);
+  const [failed, setFailed] = useState("");
   const orcid = t.connections.find((c) => c.provider === "orcid");
 
   async function saveWork(work: NewWork) {
@@ -139,43 +153,75 @@ export function LinkedWorkSection() {
     return complete;
   }
 
-  async function connectGithub() {
-    if (!t.demo) return;
-    t.setConnections((list) =>
-      list.some((c) => c.provider === "github")
-        ? list
-        : [...list, { id: "demo-github", provider: "github", account_label: "lena-fischer" }],
-    );
-    t.setLinkedWork((list) => [
-      ...initialLinkedWork.filter((w) => w.type === "repo" && !list.some((v) => v.id === w.id)),
+  async function saveGithubConnection(login: string, accountId: string) {
+    const saved = await supabase
+      .from("linked_connections")
+      .insert({
+        student_id: t.user?.id ?? "",
+        provider: "github",
+        account_label: login,
+        external_account_id: accountId,
+      })
+      .select("id")
+      .single();
+    if (saved.error) throw new Error(saved.error.message);
+    t.setConnections((list) => [
       ...list,
+      { id: saved.data.id, provider: "github", account_label: login },
     ]);
-    toast.success("Demo GitHub connected. Choose which repositories to show.");
+    toast.success("GitHub connected. Choose which repositories to show.");
   }
+
+  async function connectGithub() {
+    if (t.demo) {
+      t.setConnections((list) =>
+        list.some((c) => c.provider === "github")
+          ? list
+          : [...list, { id: "demo-github", provider: "github", account_label: "lena-fischer" }],
+      );
+      toast.success("Demo GitHub connected. Choose which repositories to show.");
+      return;
+    }
+    if (!githubOAuthEnabled || !t.user) return;
+    try {
+      const identity = t.user.identities?.find((i) => i.provider === "github");
+      const login = identity?.identity_data?.["user_name"];
+      if (identity && typeof login === "string") {
+        await saveGithubConnection(login, identity.id);
+        return;
+      }
+      sessionStorage.setItem(githubPendingKey, "1");
+      const result = await supabase.auth.linkIdentity({
+        provider: "github",
+        options: { redirectTo: `${window.location.origin}/profile` },
+      });
+      if (result.error) throw new Error(result.error.message);
+    } catch (error) {
+      sessionStorage.removeItem(githubPendingKey);
+      toast.error(error instanceof Error ? error.message : "GitHub connection failed.");
+    }
+  }
+
+  // Finish the connection after returning from the GitHub consent screen.
+  useEffect(() => {
+    if (t.demo || !t.user || t.loading || github) return;
+    if (!sessionStorage.getItem(githubPendingKey)) return;
+    if (!t.user.identities?.some((i) => i.provider === "github")) return;
+    sessionStorage.removeItem(githubPendingKey);
+    void connectGithub();
+  });
 
   async function connectOrcid() {
     if (!t.demo) return;
+    const { orcidId } = await mockOrcidProvider.authorize();
     t.setConnections((list) =>
       list.some((c) => c.provider === "orcid")
         ? list
-        : [...list, { id: "demo-orcid", provider: "orcid", account_label: "0000-0002-1825-0097" }],
+        : [...list, { id: "demo-orcid", provider: "orcid", account_label: orcidId }],
     );
-    if (!t.linkedWork.some((w) => w.external_id === "orcid-demo-work"))
-      await saveWork({
-        connection_id: "demo-orcid",
-        type: "paper",
-        external_id: "orcid-demo-work",
-        title: "Reproducible signal processing for student research",
-        description: "Mock ORCID work fetched for the fictional demo profile.",
-        url: "https://orcid.org/0000-0002-1825-0097",
-        metadata: {
-          authors: ["Lena Fischer"],
-          year: 2026,
-          venue: "OVGU student research series (fictional demo)",
-          abstract: "A reproducible approach to signal processing with explicit limitations.",
-          domain: "Computer science",
-        },
-      });
+    for (const work of await mockOrcidProvider.fetchWorks(orcidId))
+      if (!t.linkedWork.some((w) => w.external_id === work.external_id))
+        await saveWork({ ...work, connection_id: "demo-orcid" });
     toast.success("Mock ORCID connected and its demo works list fetched.");
   }
 
@@ -187,6 +233,11 @@ export function LinkedWorkSection() {
       if (!t.demo) {
         const result = await supabase.from("linked_connections").delete().eq("id", connection.id);
         if (result.error) throw new Error(result.error.message);
+        if (provider === "github") {
+          // Best effort: Supabase refuses to unlink the only sign-in identity.
+          const identity = t.user?.identities?.find((i) => i.provider === "github");
+          if (identity) await supabase.auth.unlinkIdentity(identity);
+        }
       }
       t.setConnections((list) => list.filter((c) => c.id !== connection.id));
       t.setLinkedWork((list) => withoutConnectionWork(list, connection.id));
@@ -201,27 +252,29 @@ export function LinkedWorkSection() {
     }
   }
 
-  async function toggleRepo(source: LinkedWork, selected: boolean) {
+  async function toggleRepo(source: RepoWork, selected: boolean) {
     const existing = t.linkedWork.find((w) => w.external_id === source.external_id);
-    if (!selected && existing) {
-      if (!t.demo) {
-        const result = await supabase.from("linked_work").delete().eq("id", existing.id);
-        if (result.error) {
-          toast.error(result.error.message);
-          return;
+    try {
+      if (!selected && existing) {
+        if (!t.demo) {
+          const result = await supabase.from("linked_work").delete().eq("id", existing.id);
+          if (result.error) throw new Error(result.error.message);
         }
+        t.setLinkedWork((list) => list.filter((w) => w.id !== existing.id));
+      } else if (selected && !existing && github) {
+        const readme = t.demo ? source.metadata.readme : await fetchReadme(source.external_id);
+        await saveWork({
+          type: "repo",
+          connection_id: github.id,
+          external_id: source.external_id,
+          title: source.title,
+          description: source.description,
+          url: source.url,
+          metadata: { ...source.metadata, ...(readme ? { readme } : {}) },
+        });
       }
-      t.setLinkedWork((list) => list.filter((w) => w.id !== existing.id));
-    } else if (selected && !existing) {
-      const {
-        id: _id,
-        created_at: _created,
-        visible: _visible,
-        review_status: _review,
-        suggestions: _suggestions,
-        ...work
-      } = source;
-      await saveWork(work);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update this repository.");
     }
   }
 
@@ -338,6 +391,7 @@ export function LinkedWorkSection() {
 
   async function suggestSkills(work: LinkedWork) {
     setPending(`suggest-${work.id}`);
+    setFailed("");
     try {
       const result = workSuggestionsSchema.parse(
         await t.runAi(
@@ -379,7 +433,8 @@ export function LinkedWorkSection() {
       } else await t.refresh();
       toast.success("AI suggestions ready. Confirm only those supported by the work.");
     } catch {
-      // The shared AI caller reports the error.
+      // The shared AI caller reports the error; keep a retry next to the item.
+      setFailed(work.id);
     } finally {
       setPending("");
     }
@@ -475,10 +530,12 @@ export function LinkedWorkSection() {
           note={
             t.demo
               ? "Demo connection · select public repositories"
-              : "GitHub OAuth is unavailable in this workspace"
+              : githubOAuthEnabled
+                ? "GitHub sign-in · public repositories only"
+                : "GitHub OAuth is not configured yet"
           }
           connected={!!github}
-          disabled={!t.demo}
+          disabled={!t.demo && !githubOAuthEnabled}
           busy={pending === "disconnect-github"}
           onConnect={() => void connectGithub()}
           onDisconnect={() => void disconnect("github")}
@@ -503,28 +560,35 @@ export function LinkedWorkSection() {
       {github && (
         <div className="repo-picker">
           <h3>Repositories shown on your profile</h3>
-          {initialLinkedWork
-            .filter((w) => w.type === "repo")
-            .map((repo) => {
-              const selected = t.linkedWork.some((w) => w.external_id === repo.external_id);
-              return (
-                <label key={repo.id}>
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    onChange={(event) => void toggleRepo(repo, event.target.checked)}
-                  />
-                  <span>
-                    <strong>{repo.title}</strong>
-                    <small>{repo.description}</small>
-                  </span>
-                  <span className="repo-stats">
-                    {repo.metadata.languages?.join(" · ")} · <Star size={12} />{" "}
-                    {repo.metadata.stars} · Last commit {repo.metadata.last_commit}
-                  </span>
-                </label>
-              );
-            })}
+          {repos.isFetching && <p className="repo-note">Loading public repositories…</p>}
+          {repos.error && (
+            <div className="error-banner">
+              {repos.error.message}
+              <Button variant="outline" size="sm" onClick={() => void repos.refetch()}>
+                <RefreshCw /> Retry
+              </Button>
+            </div>
+          )}
+          {repoOptions.map((repo) => {
+            const selected = t.linkedWork.some((w) => w.external_id === repo.external_id);
+            return (
+              <label key={repo.external_id}>
+                <input
+                  type="checkbox"
+                  checked={selected}
+                  onChange={(event) => void toggleRepo(repo, event.target.checked)}
+                />
+                <span>
+                  <strong>{repo.title}</strong>
+                  <small>{repo.description}</small>
+                </span>
+                <span className="repo-stats">
+                  {repo.metadata.languages?.join(" · ")} · <Star size={12} /> {repo.metadata.stars}{" "}
+                  · Last commit {repo.metadata.last_commit}
+                </span>
+              </label>
+            );
+          })}
         </div>
       )}
 
@@ -707,6 +771,19 @@ export function LinkedWorkSection() {
                     {work.suggestions.length ? "Refresh suggestions" : "Suggest skills"}
                   </Button>
                 </div>
+                {failed === work.id && (
+                  <div className="error-banner">
+                    Skill suggestions failed.
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={t.busy}
+                      onClick={() => void suggestSkills(work)}
+                    >
+                      <RefreshCw /> Retry
+                    </Button>
+                  </div>
+                )}
                 {work.suggestions.map((suggestion) => (
                   <div className="work-suggestion" key={suggestion.id}>
                     <div>
