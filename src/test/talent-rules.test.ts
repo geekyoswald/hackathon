@@ -28,11 +28,10 @@ describe("Talent Pool evidence rules", () => {
     ).toBe(false);
     expect(visibleCandidateInput(student).evidence.some((e) => e.skill_id === "python")).toBe(true);
   });
-  it("allows only university reviewers to publish", () => {
+  it("allows only the university to publish", () => {
     expect(canPublish("Company")).toBe(false);
     expect(canPublish("Student")).toBe(false);
-    expect(canPublish("Admin")).toBe(false);
-    expect(canPublish("University Reviewer")).toBe(true);
+    expect(canPublish("University")).toBe(true);
   });
   it("closes challenges only after deadline and requires publishing", () => {
     const challenge = initialChallenges[0];

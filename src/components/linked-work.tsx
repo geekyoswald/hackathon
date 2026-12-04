@@ -908,7 +908,7 @@ export function WorkReviewDetailView({ id }: { id: string }) {
   const work = t.linkedWork.find((w) => w.id === id);
   if (!work)
     return (
-      <TalentLayout title="Review linked work" allow={["University Reviewer"]}>
+      <TalentLayout title="Review linked work" allow={["University"]}>
         <WorkEmpty
           title="Linked work not found"
           description="It may have been removed, or you do not have access to it."
@@ -960,7 +960,7 @@ export function WorkReviewDetailView({ id }: { id: string }) {
   }
 
   return (
-    <TalentLayout title="Review linked work" allow={["University Reviewer"]}>
+    <TalentLayout title="Review linked work" allow={["University"]}>
       <Button asChild variant="ghost">
         <Link to="/review">
           <ArrowLeft /> Review queue

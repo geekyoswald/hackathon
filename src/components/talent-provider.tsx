@@ -33,8 +33,8 @@ import { toast } from "sonner";
 const roleMap = {
   student: "Student",
   company: "Company",
-  reviewer: "University Reviewer",
-  admin: "Admin",
+  reviewer: "University",
+  admin: "University",
 } as const;
 const initialAudit: Audit[] = [
   {
@@ -114,7 +114,7 @@ function useTalentState() {
       ]);
       if (p.error) throw new Error(p.error.message);
       if (r.error) throw new Error(r.error.message);
-      return { profile: p.data, roles: r.data.map((v) => roleMap[v.role]) };
+      return { profile: p.data, roles: [...new Set<Role>(r.data.map((v) => roleMap[v.role]))] };
     },
   });
   const real = useQuery({
@@ -343,13 +343,11 @@ function useTalentState() {
         action,
         actor:
           actor ??
-          (role === "University Reviewer"
+          (role === "University"
             ? "Dr. Anna Weber"
             : role === "Company"
               ? "ElbeLogistik GmbH"
-              : role === "Admin"
-                ? "Martin Braun"
-                : "Lena Fischer"),
+              : "Lena Fischer"),
         date: new Date().toISOString(),
         original,
         edited,

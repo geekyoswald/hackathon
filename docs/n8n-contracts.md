@@ -14,7 +14,7 @@ Supabase Edge Function. Schemas live in `src/lib/talent.ts`; validation and mock
 
 ## Mock mode
 
-Mocks are used when the `MOCK_AI` secret is `true` or `app_settings.mock_ai` is on (Admin → Settings).
+Mocks are used when the `MOCK_AI` secret is `true` or `app_settings.mock_ai` is on (University → Settings).
 The demo workspace always uses mocks, never calls n8n and does not write to `ai_calls`.
 To test n8n, sign in with a real account and switch mock mode off.
 

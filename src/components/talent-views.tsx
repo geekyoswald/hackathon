@@ -452,8 +452,7 @@ function SkillChips() {
 export function OverviewView() {
   const t = useTalent();
   if (t.role === "Company") return <CompanyOverview />;
-  if (t.role === "University Reviewer") return <ReviewerOverview />;
-  if (t.role === "Admin") return <AdminOverview />;
+  if (t.role === "University") return <UniversityOverview />;
   const first = t.demo
     ? t.demoProfile.display_name.split(" ")[0]
     : (t.account?.profile.display_name.split(" ")[0] ?? "there");
@@ -544,7 +543,7 @@ function CompanyOverview() {
     </TalentLayout>
   );
 }
-function ReviewerOverview() {
+function UniversityOverview() {
   const t = useTalent();
   const waiting =
     t.submissions.filter((s) => s.ai && !s.human).length +
@@ -554,14 +553,6 @@ function ReviewerOverview() {
     <TalentLayout title="Review queue">
       <Heading title="Review queue" description={`${waiting} awaiting review`} />
       <ReviewQueue />
-    </TalentLayout>
-  );
-}
-function AdminOverview() {
-  return (
-    <TalentLayout title="Competency search">
-      <Heading title="Competency search" />
-      <CompetencySearch directoryOnly />
     </TalentLayout>
   );
 }
@@ -1320,7 +1311,7 @@ export function RequirementsView({
     }
   }
   return (
-    <TalentLayout title="Company requirements" allow={["Company", "Admin"]}>
+    <TalentLayout title="Company requirements" allow={["Company", "University"]}>
       <Heading
         title="Requirements"
         action={
@@ -1674,7 +1665,7 @@ export function RequirementsView({
 }
 export function ReviewView({ openChallenge }: { openChallenge?: string | undefined }) {
   return (
-    <TalentLayout title="Review queue" allow={["University Reviewer"]}>
+    <TalentLayout title="Review queue" allow={["University"]}>
       <Heading title="Review queue" />
       <ReviewQueue history openChallenge={openChallenge} />
     </TalentLayout>
@@ -1865,7 +1856,7 @@ export function ReviewDetailView({ id }: { id: string }) {
   const s = t.submissions.find((v) => v.id === id);
   if (!s)
     return (
-      <TalentLayout title="Review submission" allow={["University Reviewer"]}>
+      <TalentLayout title="Review submission" allow={["University"]}>
         <Empty
           title="Submission not found"
           description="It may have been removed, or you do not have access to it."
@@ -1945,7 +1936,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
     }
   }
   return (
-    <TalentLayout title="Review submission" allow={["University Reviewer"]}>
+    <TalentLayout title="Review submission" allow={["University"]}>
       <Button asChild variant="ghost">
         <Link to="/review">
           <ArrowLeft />
@@ -2118,18 +2109,16 @@ export function MatchesView({
   autoRun?: boolean;
 }) {
   return (
-    <TalentLayout title="Competency search" allow={["Admin", "Company"]}>
+    <TalentLayout title="Competency search" allow={["University", "Company"]}>
       <Heading title="Competency search" />
       <CompetencySearch openRequirement={openRequirement} autoRun={autoRun} />
     </TalentLayout>
   );
 }
 function CompetencySearch({
-  directoryOnly = false,
   openRequirement,
   autoRun = false,
 }: {
-  directoryOnly?: boolean;
   openRequirement?: string | undefined;
   autoRun?: boolean;
 }) {
@@ -2218,32 +2207,30 @@ function CompetencySearch({
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      {!directoryOnly && (
-        <div className="toolbar mb-6">
-          <select
-            aria-label="Select requirement"
-            className="field flex-1"
-            value={requirement}
-            onChange={(e) => {
-              setRequirement(e.target.value);
-              setResult(null);
-            }}
-          >
-            {t.requirements.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.company} — {r.title}
-              </option>
-            ))}
-          </select>
-          <Button
-            disabled={t.busy || !requirement || (!t.demo && t.role !== "Admin")}
-            onClick={match}
-          >
-            <Sparkles />
-            Find evidence matches
-          </Button>
-        </div>
-      )}
+      <div className="toolbar mb-6">
+        <select
+          aria-label="Select requirement"
+          className="field flex-1"
+          value={requirement}
+          onChange={(e) => {
+            setRequirement(e.target.value);
+            setResult(null);
+          }}
+        >
+          {t.requirements.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.company} — {r.title}
+            </option>
+          ))}
+        </select>
+        <Button
+          disabled={t.busy || !requirement || (!t.demo && t.role !== "University")}
+          onClick={match}
+        >
+          <Sparkles />
+          Find evidence matches
+        </Button>
+      </div>
       {result ? (
         <>
           <div className="section-heading">
@@ -2414,10 +2401,10 @@ function CompetencySearch({
                 </span>
               </div>
             ))}
-          {!t.demo && !directoryOnly && (
+          {!t.demo && (
             <Empty
               title="Select a requirement to find shared evidence"
-              description="Only administrators can request candidate matching for live accounts."
+              description="Only university staff can request candidate matching for live accounts."
             />
           )}
         </>
@@ -2521,7 +2508,7 @@ export function AuditView() {
         <LockKeyhole />
         {t.demo
           ? "Demo interactions reset when the page is reloaded. Real account records are stored securely."
-          : "AI request and response logs are visible only to administrators."}
+          : "AI request and response logs are visible only to university staff."}
       </p>
     </TalentLayout>
   );
@@ -2548,18 +2535,14 @@ export function DataProtectionView() {
               controls.
             </li>
             <li>
-              <strong>University reviewers:</strong> submissions and assessments needed for their
-              human review.
+              <strong>University staff:</strong> submissions and assessments needed for human
+              review, shared evidence for matching, and AI request logs for oversight. Matching uses
+              only the evidence you have shared.
             </li>
             <li>
               <strong>Companies:</strong> only competencies and linked items you have explicitly
               made visible, with their Verified, Reviewed, Linked, or Unverified link label. Never
               raw submissions, reflection notes, or private thesis files.
-            </li>
-            <li>
-              <strong>Administrators:</strong> shared evidence for matching and AI request logs for
-              oversight. Administrators do not receive raw submission access through the
-              student-review screens.
             </li>
           </ul>
         </div>
@@ -2656,7 +2639,7 @@ export function SettingsView() {
         </div>
         <p>
           Demo role switching never grants account permissions. New accounts start as students;
-          university administrators assign company, reviewer, and administrator roles.
+          university staff assign company and university roles.
         </p>
       </section>
       <form
@@ -2717,7 +2700,7 @@ export function SettingsView() {
           {saving ? "Saving…" : "Save profile"}
         </Button>
       </form>
-      {t.role === "Admin" && (
+      {t.role === "University" && (
         <section className="detail-section">
           <h2>AI response mode</h2>
           <div className="flex items-center gap-3 my-4">
@@ -2749,7 +2732,7 @@ export function SettingsView() {
           </div>
           <p>
             {t.demo
-              ? "The demo always returns synthetic responses. This switch previews the administrator setting."
+              ? "The demo always returns synthetic responses. This switch previews the university setting."
               : "The server uses mock responses when MOCK_AI is true or this setting is enabled. Live mode requires N8N_BASE_URL and N8N_SECRET."}
           </p>
         </section>

@@ -67,7 +67,7 @@ export const workSuggestionsSchema = z.object({
 export type Assessment = z.infer<typeof assessmentSchema>;
 export type ChallengeContent = z.infer<typeof challengeSchema>;
 export type MatchResult = z.infer<typeof matchesSchema>;
-export type Role = "Student" | "Company" | "University Reviewer" | "Admin";
+export type Role = "Student" | "Company" | "University";
 export type Challenge = {
   id: string;
   title: string;
@@ -850,7 +850,7 @@ export const visibleCandidateInput = (c: Candidate) => ({
 });
 export const challengeOpen = (c: Pick<Challenge, "status" | "deadline">, now = new Date()) =>
   c.status === "Published" && new Date(c.deadline + "T23:59:59Z") > now;
-export const canPublish = (role: Role) => role === "University Reviewer";
+export const canPublish = (role: Role) => role === "University";
 export const meta = (title: string, description: string) => ({
   meta: [
     { title: `${title} · OVGU Talent Pool` },

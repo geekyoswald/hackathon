@@ -66,9 +66,7 @@ export function TalentLayout({
       ? "Lena Fischer"
       : t.role === "Company"
         ? "ElbeLogistik GmbH"
-        : t.role === "Admin"
-          ? "Martin Braun"
-          : "Dr. Anna Weber"
+        : "Dr. Anna Weber"
     : (t.account?.profile.display_name ?? "Your account");
   const nav =
     t.role === "Student"
@@ -80,18 +78,16 @@ export function TalentLayout({
             { to: "/challenges" as const, label: "Challenges", icon: Compass },
             { to: "/matches" as const, label: "Evidence coverage", icon: UsersRound },
           ]
-        : t.role === "University Reviewer"
-          ? [
-              navStudent[0],
-              { to: "/review" as const, label: "Review queue", icon: ShieldCheck },
-              { to: "/challenges" as const, label: "Challenges", icon: Compass },
-            ]
-          : [
-              navStudent[0],
-              { to: "/matches" as const, label: "Competency search", icon: Search },
-              { to: "/requirements" as const, label: "Requirements", icon: BriefcaseBusiness },
-            ];
-  const allRoles: Role[] = ["Student", "Company", "University Reviewer", "Admin"];
+        : [
+            { to: "/review" as const, label: "Review queue", icon: ShieldCheck },
+            { to: "/matches" as const, label: "Competency search", icon: Search },
+            { to: "/requirements" as const, label: "Requirements", icon: BriefcaseBusiness },
+            { to: "/challenges" as const, label: "Challenges", icon: Compass },
+          ];
+  const allRoles: Role[] = ["Student", "Company", "University"];
+  // The university home screen is the review queue.
+  const current =
+    t.role === "University" && location.pathname === "/" ? "/review" : location.pathname;
   return (
     <div className="app-shell">
       <aside className={`sidebar ${menu ? "open" : ""}`}>
@@ -106,9 +102,7 @@ export function TalentLayout({
             ? "Your workspace"
             : t.role === "Company"
               ? "Company workspace"
-              : t.role === "Admin"
-                ? "Administration"
-                : "University workspace"}
+              : "University workspace"}
         </div>
         <nav>
           {nav
@@ -117,7 +111,7 @@ export function TalentLayout({
               <Link
                 key={n.to}
                 to={n.to}
-                className={`nav-link ${location.pathname === n.to ? "active" : ""}`}
+                className={`nav-link ${current === n.to ? "active" : ""}`}
                 onClick={() => setMenu(false)}
               >
                 <n.icon />

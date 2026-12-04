@@ -61,7 +61,7 @@ function useDemoStory() {
         t.setChallenges((list) => [created, ...list]);
         challenge = created;
       }
-      t.setRole("University Reviewer");
+      t.setRole("University");
       await navigate({ to: "/review", search: { challenge: storyIds.challenge } });
     }
     if (step === 2) {
@@ -98,7 +98,7 @@ function useDemoStory() {
           list.map((s) => (s.id === submission.id ? { ...s, ai, status: pendingReviewStatus } : s)),
         );
       }
-      t.setRole("University Reviewer");
+      t.setRole("University");
       await navigate({ to: "/review/$id", params: { id: storyIds.submission } });
     }
     if (step === 4) {
@@ -140,7 +140,7 @@ function useDemoStory() {
         { title: "ecg-noise-filter", visible: true },
         "Lena Fischer",
       );
-      t.setRole("Admin");
+      t.setRole("University");
       await navigate({
         to: "/matches",
         search: { requirement: storyIds.matchRequirement, run: true },

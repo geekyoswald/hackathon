@@ -55,7 +55,7 @@ describe("Demo mode", () => {
       });
       await waitFor(() => expect(state.demoStep).toBe(step));
     }
-    expect(state.role).toBe("Admin");
+    expect(state.role).toBe("University");
     const submission = state.submissions.find((s) => s.id === storyIds.submission);
     expect(submission?.human).toBeTruthy();
     expect(state.evidence.length).toBeGreaterThan(evidenceBefore);
