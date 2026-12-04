@@ -83,6 +83,7 @@ import {
   pendingReviewStatus,
 } from "@/lib/talent";
 import { submitWork, validateSubmission } from "@/lib/talent.functions";
+import { assessmentInput } from "@/lib/ai-contracts";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { toast } from "sonner";
@@ -881,10 +882,7 @@ function SubmissionForm({ challenge, onCancel }: { challenge: Challenge; onCance
           await t.runAi(
             "assess-submission",
             t.demo
-              ? {
-                  challenge: challenge.content,
-                  submission: { ...s, ...(text ? { file_text: text } : {}) },
-                }
+              ? assessmentInput(challenge.content, { ...s, file_text: text })
               : { submission_id: id },
           ),
         );
@@ -1014,16 +1012,13 @@ export function SubmissionsView() {
                   size="sm"
                   disabled={t.busy}
                   onClick={async () => {
+                    const source = t.challenges.find((c) => c.id === s.challenge_id);
                     try {
                       const result = assessmentSchema.parse(
                         await t.runAi(
                           "assess-submission",
-                          t.demo
-                            ? {
-                                challenge: t.challenges.find((c) => c.id === s.challenge_id)
-                                  ?.content,
-                                submission: s,
-                              }
+                          t.demo && source
+                            ? assessmentInput(source.content, s)
                             : { submission_id: s.id },
                         ),
                       );
@@ -2156,9 +2151,9 @@ function CompetencySearch({ directoryOnly = false }: { directoryOnly?: boolean }
             "match-candidates",
             t.demo
               ? {
-                  requirement: r,
-                  candidates,
+                  requirement: { title: r.title, description: r.description, skills: r.skills },
                   domain: companyDomain(r.company),
+                  candidates,
                 }
               : { requirement_id: r.id },
           ),

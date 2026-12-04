@@ -1,237 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assessmentInput, mock, requestSchema, validateOutput } from "./ai-contracts";
 import {
-  assessmentSchema,
   challengeSchema,
-  extractedSchema,
-  matchesSchema,
+  companyDomain,
   workSuggestionsSchema,
-  demoContent,
-  demoSkills,
-  demoAssessment,
   pendingReviewStatus,
 } from "./talent";
 import type { Json } from "@/integrations/supabase/types";
-const endpointSchema = z.enum([
-  "extract-skills",
-  "generate-challenge",
-  "assess-submission",
-  "match-candidates",
-  "suggest-skills-from-work",
-]);
-const requestSchema = z.object({
-  endpoint: endpointSchema,
-  input: z.record(z.string(), z.unknown()),
-});
-const validateOutput = (endpoint: z.infer<typeof endpointSchema>, output: unknown) =>
-  ({
-    "extract-skills": extractedSchema,
-    "generate-challenge": challengeSchema,
-    "assess-submission": assessmentSchema,
-    "match-candidates": matchesSchema,
-    "suggest-skills-from-work": workSuggestionsSchema,
-  })[endpoint].parse(output);
-const mock = (endpoint: z.infer<typeof endpointSchema>, input: Record<string, unknown>) => {
-  if (endpoint === "extract-skills") {
-    const clinical = String(input["description"] ?? "")
-      .toLowerCase()
-      .includes("clinical");
-    return {
-      skills: clinical
-        ? [
-            demoSkills[0],
-            {
-              skill_id: "clinical",
-              name: "Clinical data interpretation",
-              level: "intermediate",
-              why: "Interpret sensor findings within a clinical domain without making unsupported claims.",
-            },
-            {
-              skill_id: "privacy",
-              name: "Data protection",
-              level: "beginner",
-              why: "Handle synthetic patient readings responsibly.",
-            },
-          ]
-        : demoSkills,
-    };
-  }
-  if (endpoint === "generate-challenge")
-    return {
-      ...demoContent,
-      title:
-        typeof input["title"] === "string"
-          ? `Practical challenge: ${input["title"]}`
-          : demoContent.title,
-      ...(String(input["description"] ?? "")
-        .toLowerCase()
-        .includes("clinical")
-        ? {
-            context: "A medical technology team is exploring synthetic wearable sensor data.",
-            instructions:
-              "Identify signal anomalies and data-quality gaps. Explain uncertainty and avoid unsupported clinical claims.",
-            deliverables: [
-              "Reproducible analysis notebook",
-              "Clinical interpretation and privacy note",
-            ],
-            evaluation_criteria: [
-              {
-                criterion: "Clinical interpretation",
-                skill_id: "clinical",
-                weight: 0.6,
-                what_good_looks_like: "Explain sensor patterns and clinical limitations.",
-              },
-              {
-                criterion: "Reproducible analysis",
-                skill_id: "python",
-                weight: 0.3,
-                what_good_looks_like: "Readable analysis with explicit assumptions.",
-              },
-              {
-                criterion: "Data protection",
-                skill_id: "privacy",
-                weight: 0.1,
-                what_good_looks_like: "Use synthetic records and describe privacy precautions.",
-              },
-            ],
-          }
-        : {}),
-    };
-  if (endpoint === "assess-submission") {
-    const submission = z
-      .object({
-        summary: z.string(),
-        reflection: z.object({
-          first_try: z.string(),
-          changes_and_why: z.string(),
-          more_time: z.string(),
-        }),
-      })
-      .passthrough()
-      .parse(input["submission"]);
-    const challenge = z.record(z.string(), z.unknown()).parse(input["challenge"]);
-    const content =
-      challenge["content"] && typeof challenge["content"] === "object"
-        ? challenge["content"]
-        : challenge;
-    const criteria = z
-      .object({
-        evaluation_criteria: z.array(z.object({ criterion: z.string(), skill_id: z.string() })),
-      })
-      .parse(content).evaluation_criteria;
-    return {
-      ...demoAssessment,
-      results: criteria.map((r) => ({
-        criterion: r.criterion,
-        skill_id: r.skill_id,
-        status: "partially_demonstrated",
-        evidence: [
-          r.skill_id === "cleaning"
-            ? `Reflection: ${submission.reflection.changes_and_why}`
-            : `Submission summary: ${submission.summary}`,
-        ],
-        confidence: "low",
-        reasoning:
-          "Mock suggestion based on supplied narrative only; a reviewer must inspect the actual work.",
-      })),
-    };
-  }
-  if (endpoint === "suggest-skills-from-work") {
-    const work = z
-      .object({
-        type: z.enum(["repo", "paper", "thesis"]),
-        title: z.string(),
-        description: z.string(),
-        readme_or_abstract: z.string(),
-        languages: z.array(z.string()).optional(),
-      })
-      .parse(input);
-    const clinical = `${work.title} ${work.description} ${work.readme_or_abstract}`
-      .toLowerCase()
-      .match(/ecg|clinical|patient|medical/);
-    const skills =
-      work.type === "repo"
-        ? clinical
-          ? ["python", "testing"]
-          : ["python", "git"]
-        : ["research", "writing"];
-    return {
-      suggestions: skills.map((skill_id, index) => ({
-        skill_id,
-        level: index === 0 ? "intermediate" : "beginner",
-        evidence:
-          skill_id === "python"
-            ? `${work.title} uses ${work.languages?.join(", ") || "programming"} in a reproducible workflow.`
-            : skill_id === "research"
-              ? "The work states a research question, method and limitations."
-              : skill_id === "writing"
-                ? "The abstract communicates methods and findings to a scholarly audience."
-                : skill_id === "testing"
-                  ? "The work describes comparisons that can be checked against synthetic examples."
-                  : "The repository history and documentation show an organised, inspectable workflow.",
-        confidence: index === 0 ? "medium" : "low",
-      })),
-    };
-  }
-  const parsed = z
-    .object({
-      requirement: z.object({ skills: z.array(z.object({ skill_id: z.string() })) }),
-      candidates: z.array(
-        z.object({
-          student_id: z.string(),
-          evidence: z.array(
-            z.object({
-              skill_id: z.string(),
-              domain: z.string(),
-              date: z.string(),
-              evidence_level: z.enum(["Verified", "Reviewed", "Linked"]).optional(),
-            }),
-          ),
-        }),
-      ),
-    })
-    .parse(input);
-  return {
-    matches: parsed.candidates.map((c) => {
-      const missing = parsed.requirement.skills.filter(
-        (s) => !c.evidence.some((e) => e.skill_id === s.skill_id),
-      );
-      return {
-        student_id: c.student_id,
-        coverage:
-          missing.length === 0
-            ? "full"
-            : missing.length < parsed.requirement.skills.length
-              ? "partial"
-              : "none",
-        explanation:
-          missing.length === 0
-            ? "Reviewed evidence covers each requested skill. Confirm domain suitability with the student."
-            : `Missing reviewed evidence for ${missing.map((s) => s.skill_id).join(", ")}. This is a coverage suggestion, not a judgment of ability.`,
-        flags: [
-          ...(c.evidence.some((e) => e.domain !== String(input["domain"] ?? "Logistics"))
-            ? ["Different domain"]
-            : []),
-          ...(c.evidence.some((e) => new Date(e.date) < new Date(Date.now() - 365 * 86400000))
-            ? ["Evidence older than 12 months"]
-            : []),
-        ],
-      };
-    }),
-    missing_skills: parsed.requirement.skills
-      .filter(
-        (s) => !parsed.candidates.some((c) => c.evidence.some((e) => e.skill_id === s.skill_id)),
-      )
-      .map((s) => s.skill_id),
-  };
-};
 // Public demo accepts synthetic narratives only and cannot reach n8n or private records.
 export const demoAiProxy = createServerFn({ method: "POST" })
   .inputValidator(requestSchema)
   .handler(async ({ data }) => {
     if (JSON.stringify(data.input).length > 40000) throw new Error("Demo input is too large");
-    return validateOutput(data.endpoint, mock(data.endpoint, data.input));
+    return validateOutput(data.endpoint, mock(data.endpoint, data.input), data.input);
   });
 export const aiProxy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -261,7 +44,7 @@ export const aiProxy = createServerFn({ method: "POST" })
     if (data.endpoint === "match-candidates") {
       const req = await context.supabase
         .from("requirements")
-        .select("title,description,skills")
+        .select("title,description,skills,companies(name)")
         .eq("id", String(data.input["requirement_id"]))
         .single();
       if (req.error) throw new Error(req.error.message);
@@ -312,7 +95,12 @@ export const aiProxy = createServerFn({ method: "POST" })
         groups.set(work.student_id, list);
       }
       input = {
-        requirement: req.data,
+        requirement: {
+          title: req.data.title,
+          description: req.data.description,
+          skills: req.data.skills,
+        },
+        domain: companyDomain(req.data.companies?.name ?? ""),
         candidates: Array.from(groups, ([student_id, evidence]) => ({ student_id, evidence })),
       };
     } else if (data.endpoint === "assess-submission") {
@@ -328,17 +116,22 @@ export const aiProxy = createServerFn({ method: "POST" })
         .eq("id", sub.data.challenge_id)
         .single();
       if (challenge.error) throw new Error(challenge.error.message);
-      input = {
-        challenge: challenge.data,
-        submission: {
-          repo_url: sub.data.repo_url,
-          file_text: sub.data.file_text,
-          summary: sub.data.summary,
-          reflection: sub.data.reflection,
-          checkpoint_note: sub.data.checkpoint_note,
-          supervisor_observations: sub.data.supervisor_observations,
+      input = assessmentInput(
+        challengeSchema.parse({
+          ...(challenge.data.content as object),
+          title: challenge.data.title,
+          estimated_time_hours: challenge.data.estimated_hours,
+        }),
+        {
+          ...sub.data,
+          repo_url: sub.data.repo_url ?? "",
+          reflection: sub.data.reflection as {
+            first_try: string;
+            changes_and_why: string;
+            more_time: string;
+          },
         },
-      };
+      );
     } else if (data.endpoint === "suggest-skills-from-work") {
       const work = await context.supabase
         .from("linked_work")
@@ -425,7 +218,7 @@ export const aiProxy = createServerFn({ method: "POST" })
         }
         output = await response.json();
       }
-      const validated = validateOutput(data.endpoint, output);
+      const validated = validateOutput(data.endpoint, output, input);
       if (data.endpoint === "assess-submission") {
         const saved = await supabaseAdmin
           .from("submissions")
