@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent, type ReactNode } from "react";
+import { useState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -1054,6 +1054,12 @@ export function SubmissionsView() {
           {selected && (
             <>
               <p className="text-xs leading-6 text-muted-foreground">{selected.summary}</p>
+              <div className="criteria-row">
+                <strong>Your reflection</strong>
+                <p>{selected.reflection.first_try}</p>
+                <p>{selected.reflection.changes_and_why}</p>
+                <p>{selected.reflection.more_time}</p>
+              </div>
               {(selected.human ?? selected.ai)?.results.map((r) => (
                 <div key={r.skill_id} className="criteria-row">
                   <div className="flex justify-between gap-3">
@@ -1656,17 +1662,26 @@ export function RequirementsView({
     </TalentLayout>
   );
 }
-export function ReviewView() {
+export function ReviewView({ openChallenge }: { openChallenge?: string | undefined }) {
   return (
     <TalentLayout title="Review queue" allow={["University Reviewer"]}>
       <Heading title="Review queue" />
-      <ReviewQueue history />
+      <ReviewQueue history openChallenge={openChallenge} />
     </TalentLayout>
   );
 }
-function ReviewQueue({ history = false }: { history?: boolean }) {
+function ReviewQueue({
+  history = false,
+  openChallenge,
+}: {
+  history?: boolean;
+  openChallenge?: string | undefined;
+}) {
   const t = useTalent();
-  const [reviewChallenge, setReviewChallenge] = useState<Challenge | null>(null);
+  const [openId, setOpenId] = useState(openChallenge ?? "");
+  useEffect(() => setOpenId(openChallenge ?? ""), [openChallenge]);
+  const reviewChallenge = t.challenges.find((c) => c.id === openId && c.status === "In review");
+  const setReviewChallenge = (c: Challenge | null) => setOpenId(c?.id ?? "");
   const eligible = canPublish(t.role);
   const submissions = t.submissions.filter((s) => s.ai && !s.human);
   const reviewed = t.submissions.filter((s) => s.human);
@@ -2085,17 +2100,32 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
     </TalentLayout>
   );
 }
-export function MatchesView() {
+export function MatchesView({
+  openRequirement,
+  autoRun = false,
+}: {
+  openRequirement?: string | undefined;
+  autoRun?: boolean;
+}) {
   return (
     <TalentLayout title="Competency search" allow={["Admin", "Company"]}>
       <Heading title="Competency search" />
-      <CompetencySearch />
+      <CompetencySearch openRequirement={openRequirement} autoRun={autoRun} />
     </TalentLayout>
   );
 }
-function CompetencySearch({ directoryOnly = false }: { directoryOnly?: boolean }) {
+function CompetencySearch({
+  directoryOnly = false,
+  openRequirement,
+  autoRun = false,
+}: {
+  directoryOnly?: boolean;
+  openRequirement?: string | undefined;
+  autoRun?: boolean;
+}) {
   const t = useTalent();
-  const [requirement, setRequirement] = useState(t.requirements[0]?.id ?? "");
+  const [requirement, setRequirement] = useState(openRequirement ?? t.requirements[0]?.id ?? "");
+  const ran = useRef(false);
   const [result, setResult] = useState<MatchResult | null>(null);
   const [search, setSearch] = useState("");
   const [insufficient, setInsufficient] = useState<string[]>([]);
@@ -2161,6 +2191,11 @@ function CompetencySearch({ directoryOnly = false }: { directoryOnly?: boolean }
       );
     } catch {}
   }
+  useEffect(() => {
+    if (!autoRun || ran.current) return;
+    ran.current = true;
+    void match();
+  });
   return (
     <>
       <div className="search-input mb-4">

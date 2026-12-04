@@ -1845,3 +1845,33 @@
   font-size: 12px;
   color: var(--muted-foreground);
 }
+.demo-bar {
+  position: fixed;
+  right: 20px;
+  bottom: 72px;
+  z-index: 40;
+  width: min(360px, calc(100vw - 32px));
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--primary);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 20 60 / 0.18);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.demo-bar-head,
+.demo-bar-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.demo-bar-head {
+  color: var(--muted-foreground);
+}
+.page.with-demo-bar {
+  padding-bottom: 250px;
+}

@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { useTalent } from "./talent-provider";
+import { DemoBar, DemoButton } from "./demo-mode";
 import type { Role } from "@/lib/talent";
 export function UniversityMark() {
   return (
@@ -160,6 +161,7 @@ export function TalentLayout({
           <div className="topbar-title">{title}</div>
           <div className="topbar-tools">
             {t.demo && <span className="demo-tag">DEMO WORKSPACE</span>}
+            <DemoButton />
             <label className="role-select">
               <span>Viewing as</span>
               <select
@@ -223,7 +225,7 @@ export function TalentLayout({
             </DropdownMenu>
           </div>
         </header>
-        <div className="page">
+        <div className={`page ${t.demo && t.demoStep !== null ? "with-demo-bar" : ""}`}>
           {t.loadError && (
             <div className="error-banner">
               {t.loadError}
@@ -256,6 +258,7 @@ export function TalentLayout({
           </footer>
         </div>
       </main>
+      <DemoBar />
       {t.busy && (
         <div className="loading-bar" role="status">
           <LoaderCircle />

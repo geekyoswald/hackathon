@@ -36,6 +36,29 @@ const roleMap = {
   reviewer: "University Reviewer",
   admin: "Admin",
 } as const;
+const initialAudit: Audit[] = [
+  {
+    id: "a1",
+    action: "Assessment validated",
+    actor: "Dr. Anna Weber",
+    date: "2026-11-24T10:20:00",
+    original: initialSubmissions[0]?.ai,
+    edited: initialSubmissions[0]?.human,
+  },
+  {
+    id: "a2",
+    action: "Challenge approved and published",
+    actor: "Dr. Anna Weber",
+    date: "2026-11-18T14:30:00",
+    original: initialChallenges[0]?.original,
+    edited: initialChallenges[0]?.content,
+  },
+];
+const initialProfile = {
+  display_name: "Lena Fischer",
+  domain: "Computer science",
+  bio: "Interested in turning data into decisions.",
+};
 function useTalentState() {
   const [role, setRole] = useState<Role>("Student");
   const [user, setUser] = useState<User | null>(null);
@@ -49,31 +72,11 @@ function useTalentState() {
   const [submissions, setSubmissions] = useState<Submission[]>(initialSubmissions);
   const [linkedWork, setLinkedWork] = useState<LinkedWork[]>(initialLinkedWork);
   const [connections, setConnections] = useState(initialConnections);
-  const [audit, setAudit] = useState<Audit[]>([
-    {
-      id: "a1",
-      action: "Assessment validated",
-      actor: "Dr. Anna Weber",
-      date: "2026-11-24T10:20:00",
-      original: initialSubmissions[0]?.ai,
-      edited: initialSubmissions[0]?.human,
-    },
-    {
-      id: "a2",
-      action: "Challenge approved and published",
-      actor: "Dr. Anna Weber",
-      date: "2026-11-18T14:30:00",
-      original: initialChallenges[0]?.original,
-      edited: initialChallenges[0]?.content,
-    },
-  ]);
+  const [audit, setAudit] = useState<Audit[]>(initialAudit);
+  const [demoStep, setDemoStep] = useState<number | null>(null);
   const [calls, setCalls] = useState<AiCall[]>([]);
   const [mockAi, setMockAi] = useState(true);
-  const [demoProfile, setDemoProfile] = useState({
-    display_name: "Lena Fischer",
-    domain: "Computer science",
-    bio: "Interested in turning data into decisions.",
-  });
+  const [demoProfile, setDemoProfile] = useState(initialProfile);
   const queryClient = useQueryClient();
   const router = useRouter();
   const callReal = useServerFn(aiProxy);
@@ -319,6 +322,10 @@ function useTalentState() {
     setSubmissions(initialSubmissions);
     setLinkedWork(initialLinkedWork);
     setConnections(initialConnections);
+    setAudit(initialAudit);
+    setCalls([]);
+    setError("");
+    setDemoProfile(initialProfile);
   };
   const useAccount = () => {
     if (!user) {
@@ -329,19 +336,20 @@ function useTalentState() {
     setRole(account.data?.roles[0] ?? "Student");
     queryClient.invalidateQueries({ queryKey: ["talent-live"] });
   };
-  const addAudit = (action: string, original: unknown, edited: unknown) =>
+  const addAudit = (action: string, original: unknown, edited: unknown, actor?: string) =>
     setAudit((a) => [
       {
         id: crypto.randomUUID(),
         action,
         actor:
-          role === "University Reviewer"
+          actor ??
+          (role === "University Reviewer"
             ? "Dr. Anna Weber"
             : role === "Company"
               ? "ElbeLogistik GmbH"
               : role === "Admin"
                 ? "Martin Braun"
-                : "Lena Fischer",
+                : "Lena Fischer"),
         date: new Date().toISOString(),
         original,
         edited,
@@ -441,6 +449,8 @@ function useTalentState() {
     logout,
     useAccount,
     resetDemo,
+    demoStep,
+    setDemoStep,
     account: account.data,
     refresh: async () => {
       await Promise.all([
