@@ -79,6 +79,8 @@ import {
   sortCandidateEvidence,
   type Candidate,
   type EvidenceLevel,
+  evidenceFromApproval,
+  pendingReviewStatus,
 } from "@/lib/talent";
 import { submitWork, validateSubmission } from "@/lib/talent.functions";
 import { supabase } from "@/integrations/supabase/client";
@@ -116,6 +118,7 @@ export function Badge({ children, status }: { children: ReactNode; status?: stri
     "In review",
     "Submitted",
     "AI assessed",
+    pendingReviewStatus,
     "partially_demonstrated",
     "partial",
   ].includes(status ?? "");
@@ -886,7 +889,7 @@ function SubmissionForm({ challenge, onCancel }: { challenge: Challenge; onCance
           ),
         );
         t.setSubmissions((list) =>
-          list.map((v) => (v.id === id ? { ...v, status: "AI assessed", ai: result } : v)),
+          list.map((v) => (v.id === id ? { ...v, status: pendingReviewStatus, ai: result } : v)),
         );
       } catch {
         /* Submission is saved; its assessment can be retried. */
@@ -1026,7 +1029,7 @@ export function SubmissionsView() {
                       );
                       t.setSubmissions((list) =>
                         list.map((v) =>
-                          v.id === s.id ? { ...v, ai: result, status: "AI assessed" } : v,
+                          v.id === s.id ? { ...v, ai: result, status: pendingReviewStatus } : v,
                         ),
                       );
                       if (!t.demo) t.refresh();
@@ -1898,24 +1901,19 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
         t.setSubmissions((list) =>
           list.map((v) => (v.id === s.id ? { ...v, human: edited, status: "Human validated" } : v)),
         );
-        if (challenge)
+        if (challenge) {
+          const added = evidenceFromApproval(
+            edited,
+            challenge,
+            "Dr. Anna Weber",
+            new Date().toISOString().slice(0, 10),
+          );
           t.setEvidence((list) => [
-            ...list,
-            ...edited.results
-              .filter((r) => r.status === "demonstrated" || r.status === "partially_demonstrated")
-              .map((r) => ({
-                id: crypto.randomUUID(),
-                skill_id: r.skill_id,
-                name: skillName(r.skill_id),
-                level: "Intermediate",
-                domain: challenge.domain,
-                date: new Date().toISOString().slice(0, 10),
-                challenge_title: challenge.title,
-                visible: false,
-                status: r.status,
-                reviewer: "Dr. Anna Weber",
-              })),
+            ...list.filter((e) => !added.some((n) => n.id === e.id)),
+            ...added,
           ]);
+          t.addAudit("Evidence added to student profile (private)", null, added);
+        }
       }
       t.addAudit("Assessment validated", ai, edited);
       toast.success("Approved. New skills are added to the profile as private.");
@@ -2007,17 +2005,23 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
                 <div className="criterion-cols">
                   <div>
                     <h4>AI suggestion</h4>
-                    <div className="ai-note">
-                      <Sparkles />
-                      AI-generated <span>· human-reviewed</span>
-                    </div>
+                    <AiLabel />
                     <Badge status={r.status}>{statusLabel[r.status]}</Badge>
                     <p className="criterion-meta">Confidence: {r.confidence}</p>
+                    <h5>Cited evidence</h5>
                     <ul className="cited-evidence">
                       {r.evidence.map((e) => (
                         <li key={e}>{e}</li>
                       ))}
+                      {!r.evidence.length && <li>No evidence cited.</li>}
                     </ul>
+                    <h5>Reasoning</h5>
+                    <p className="criterion-reasoning">{r.reasoning}</p>
+                    {r.status === "not_evaluable" && (
+                      <p className="not-evaluable">
+                        Not evaluable: the AI could not judge this criterion from the submission.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <h4>Your decision</h4>
@@ -2059,7 +2063,14 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
             );
           })}
           {ai && ai.not_evaluable_notes.length > 0 && (
-            <p className="criterion-meta">Not evaluable: {ai.not_evaluable_notes.join(" ")}</p>
+            <div className="not-evaluable">
+              <strong>Not evaluable</strong>
+              <ul>
+                {ai.not_evaluable_notes.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
       </div>

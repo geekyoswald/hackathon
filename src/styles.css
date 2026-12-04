@@ -1817,3 +1817,27 @@
 .list-row h3 a:hover {
   text-decoration: underline;
 }
+.criterion-cols h5 {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.criterion-reasoning {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.not-evaluable {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-left: 3px solid #b7791f;
+  border-radius: 6px;
+  background: #fdf8ec;
+  color: #5c4413;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.not-evaluable ul {
+  margin: 4px 0 0 16px;
+  list-style: disc;
+}

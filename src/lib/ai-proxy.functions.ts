@@ -10,6 +10,7 @@ import {
   demoContent,
   demoSkills,
   demoAssessment,
+  pendingReviewStatus,
 } from "./talent";
 import type { Json } from "@/integrations/supabase/types";
 const endpointSchema = z.enum([
@@ -428,7 +429,7 @@ export const aiProxy = createServerFn({ method: "POST" })
       if (data.endpoint === "assess-submission") {
         const saved = await supabaseAdmin
           .from("submissions")
-          .update({ ai_assessment: validated as Json, status: "AI assessed" })
+          .update({ ai_assessment: validated as Json, status: pendingReviewStatus })
           .eq("id", String(data.input["submission_id"]))
           .is("human_assessment", null);
         if (saved.error) throw new Error(saved.error.message);

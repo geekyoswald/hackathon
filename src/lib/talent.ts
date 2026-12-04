@@ -694,6 +694,27 @@ export function ownedByCompany(
     ? item.company === scope.demoCompany
     : !!scope.userId && item.owner_id === scope.userId;
 }
+/** Competencies a human decision adds to the profile: always private until the student shares. */
+export const evidenceFromApproval = (
+  assessment: Assessment,
+  challenge: Pick<Challenge, "title" | "domain">,
+  reviewer: string,
+  date: string,
+): Evidence[] =>
+  assessment.results
+    .filter((r) => r.status === "demonstrated" || r.status === "partially_demonstrated")
+    .map((r) => ({
+      id: `evidence-${challenge.title}-${r.skill_id}`,
+      skill_id: r.skill_id,
+      name: catalog.find((s) => s.id === r.skill_id)?.name ?? r.skill_id,
+      level: "Intermediate",
+      domain: challenge.domain,
+      date,
+      challenge_title: challenge.title,
+      visible: false,
+      status: r.status,
+      reviewer,
+    }));
 export const demoCompanyName = "ElbeLogistik GmbH";
 export const companyDomain = (company: string) =>
   company.includes("MedSense") ? "Healthcare" : "Logistics";

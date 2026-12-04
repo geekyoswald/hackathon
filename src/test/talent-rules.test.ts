@@ -9,6 +9,7 @@ import {
   challengeOpen,
   canPublish,
   initialChallenges,
+  evidenceFromApproval,
 } from "@/lib/talent";
 describe("Talent Pool evidence rules", () => {
   it("rejects a challenge estimated above six hours", () => {
@@ -70,5 +71,24 @@ describe("Talent Pool evidence rules", () => {
     expect(assessmentSchema.safeParse({ ...demoAssessment, overall_score: 90 }).success).toBe(
       false,
     );
+  });
+});
+
+describe("Reviewer approval", () => {
+  it("adds only demonstrated skills, private by default", () => {
+    const added = evidenceFromApproval(
+      {
+        results: [
+          { ...demoAssessment.results[0]!, status: "demonstrated" },
+          { ...demoAssessment.results[1]!, status: "not_evaluable" },
+        ],
+        not_evaluable_notes: [],
+      },
+      { title: "T", domain: "Logistics" },
+      "Dr. Anna Weber",
+      "2026-12-04",
+    );
+    expect(added).toHaveLength(1);
+    expect(added[0]?.visible).toBe(false);
   });
 });
