@@ -23,7 +23,6 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SubmissionsRouteImport } from './routes/submissions'
 import { Route as ChallengesIdRouteImport } from './routes/challenges.$id'
 import { Route as ReviewIdRouteImport } from './routes/review_.$id'
-import { Route as ReviewWorkIdRouteImport } from './routes/review_.work.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -95,11 +94,6 @@ const ReviewIdRoute = ReviewIdRouteImport.update({
   path: '/review/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReviewWorkIdRoute = ReviewWorkIdRouteImport.update({
-  id: '/review_/work/$id',
-  path: '/review/work/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -116,7 +110,6 @@ export interface FileRoutesByFullPath {
   '/submissions': typeof SubmissionsRoute
   '/challenges/$id': typeof ChallengesIdRoute
   '/review/$id': typeof ReviewIdRoute
-  '/review/work/$id': typeof ReviewWorkIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -133,7 +126,6 @@ export interface FileRoutesByTo {
   '/submissions': typeof SubmissionsRoute
   '/challenges/$id': typeof ChallengesIdRoute
   '/review/$id': typeof ReviewIdRoute
-  '/review/work/$id': typeof ReviewWorkIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -151,7 +143,6 @@ export interface FileRoutesById {
   '/submissions': typeof SubmissionsRoute
   '/challenges/$id': typeof ChallengesIdRoute
   '/review_/$id': typeof ReviewIdRoute
-  '/review_/work/$id': typeof ReviewWorkIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -170,7 +161,6 @@ export interface FileRouteTypes {
     | '/submissions'
     | '/challenges/$id'
     | '/review/$id'
-    | '/review/work/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -187,7 +177,6 @@ export interface FileRouteTypes {
     | '/submissions'
     | '/challenges/$id'
     | '/review/$id'
-    | '/review/work/$id'
   id:
     | '__root__'
     | '/'
@@ -204,7 +193,6 @@ export interface FileRouteTypes {
     | '/submissions'
     | '/challenges/$id'
     | '/review_/$id'
-    | '/review_/work/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -221,7 +209,6 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SubmissionsRoute: typeof SubmissionsRoute
   ReviewIdRoute: typeof ReviewIdRoute
-  ReviewWorkIdRoute: typeof ReviewWorkIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -324,13 +311,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/review_/work/$id': {
-      id: '/review_/work/$id'
-      path: '/review/work/$id'
-      fullPath: '/review/work/$id'
-      preLoaderRoute: typeof ReviewWorkIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -360,7 +340,6 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SubmissionsRoute: SubmissionsRoute,
   ReviewIdRoute: ReviewIdRoute,
-  ReviewWorkIdRoute: ReviewWorkIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

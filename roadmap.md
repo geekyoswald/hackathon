@@ -14,3 +14,5 @@
 - [x] Company isolation in views, declutter, review screen detail, n8n contracts, guided demo mode
 - [ ] Apply docs/pending-sql/0006_company_isolation.sql through Lovable and test with real company accounts
 - [ ] Configure GitHub OAuth, then set VITE_GITHUB_OAUTH=true
+- [x] Pivot to a company–student platform: company accepts challenges and validates work; Verified and Linked levels only
+- [ ] Apply docs/pending-sql/0007_company_review.sql after 0006, then set mock_ai=false to go live

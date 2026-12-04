@@ -16,7 +16,7 @@ describe("Company pipeline status", () => {
   it("is Draft with no challenge yet", () => {
     expect(requirementStage(req, [], [])).toBe("Draft");
   });
-  it("is In review while its challenge waits for a reviewer", () => {
+  it("is In review while its challenge waits for the company", () => {
     expect(
       requirementStage(req, [{ id: "c1", requirement_id: "r1", status: "In review" }], []),
     ).toBe("In review");
@@ -42,7 +42,7 @@ describe("Company data scope", () => {
   it("shows a demo company only its own requirements", () => {
     const scope = { demo: true, demoCompany: "ElbeLogistik GmbH" };
     const own = initialRequirements.filter((r) => ownedByCompany(r, scope));
-    expect(own.map((r) => r.company)).toEqual(["ElbeLogistik GmbH"]);
+    expect(own.map((r) => r.company)).toEqual(["ElbeLogistik GmbH", "ElbeLogistik GmbH"]);
   });
   it("shows a signed-in company only rows it owns", () => {
     const scope = { demo: false, userId: "u1", demoCompany: "ElbeLogistik GmbH" };
@@ -73,12 +73,18 @@ describe("Company isolation", () => {
         submissions: initialSubmissions,
         evidence: initialEvidence,
         linkedWork: initialLinkedWork,
-        audit: [{ actor: "Dr. Anna Weber" }, { actor: "ElbeLogistik GmbH" }],
+        audit: [{ actor: "MedSense Magdeburg" }, { actor: "ElbeLogistik GmbH" }],
       },
       { demo: true, demoCompany: "ElbeLogistik GmbH" },
     );
-    expect(view.challenges.map((c) => c.company)).toEqual(["ElbeLogistik GmbH"]);
-    expect(view.submissions.map((s) => s.id)).toEqual(["lena-submission"]);
+    expect(view.challenges.map((c) => c.company)).toEqual([
+      "ElbeLogistik GmbH",
+      "ElbeLogistik GmbH",
+    ]);
+    expect(view.submissions.map((s) => s.id)).toEqual([
+      "lena-submission",
+      "lena-pending-submission",
+    ]);
     expect(view.evidence.every((e) => e.visible)).toBe(true);
     expect(view.linkedWork.every((w) => w.visible)).toBe(true);
     expect(view.audit).toEqual([{ actor: "ElbeLogistik GmbH" }]);

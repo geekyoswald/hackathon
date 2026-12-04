@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  ArrowLeft,
   Check,
   ExternalLink,
   FileText,
@@ -24,7 +22,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { EvidenceBadge } from "@/components/evidence-badge";
-import { TalentLayout } from "@/components/talent-layout";
 import { useTalent } from "@/components/talent-provider";
 import { supabase } from "@/integrations/supabase/client";
 import { lookupDoi } from "@/lib/linked-work.functions";
@@ -32,10 +29,8 @@ import { fetchPublicRepos, fetchReadme, githubOAuthEnabled, type RepoWork } from
 import { mockOrcidProvider } from "@/lib/orcid";
 import {
   catalog,
-  canPublish,
   initialLinkedWork,
   withoutConnectionWork,
-  canRequestWorkReview,
   workSuggestionsSchema,
   type LinkedWork,
   type WorkSuggestion,
@@ -54,21 +49,7 @@ function WorkEmpty({ title, description }: { title: string; description: string 
     </div>
   );
 }
-function WorkHeading({ title, description }: { title: string; description?: string }) {
-  return (
-    <div className="page-heading">
-      <div>
-        <h1>{title}</h1>
-        {description && <p>{description}</p>}
-      </div>
-    </div>
-  );
-}
-
-type NewWork = Omit<
-  LinkedWork,
-  "id" | "created_at" | "visible" | "review_status" | "suggestions"
-> & {
+type NewWork = Omit<LinkedWork, "id" | "created_at" | "visible" | "suggestions"> & {
   id?: string;
 };
 
@@ -141,7 +122,6 @@ export function LinkedWorkSection() {
       id: work.id ?? id,
       created_at: today(),
       visible: false,
-      review_status: "none",
       suggestions: [],
     };
     t.setLinkedWork((list) => [complete, ...list.filter((w) => w.id !== complete.id)]);
@@ -288,7 +268,7 @@ export function LinkedWorkSection() {
             title: "Learning-based anomaly detection for synthetic sensor streams",
             authors: ["Lena Fischer"],
             year: 2026,
-            venue: "OVGU Research Notes (fictional demo)",
+            venue: "Research Notes (fictional demo)",
             abstract:
               "A mock OpenAlex record describing reproducible anomaly detection and its limitations.",
             url: `https://doi.org/${clean}`,
@@ -484,21 +464,6 @@ export function LinkedWorkSection() {
     );
   }
 
-  async function requestReview(work: LinkedWork) {
-    if (!t.demo) {
-      const result = await supabase.rpc("request_work_review", { _work_id: work.id });
-      if (result.error) {
-        toast.error(result.error.message);
-        return;
-      }
-    }
-    t.setLinkedWork((list) =>
-      list.map((w) => (w.id === work.id ? { ...w, review_status: "requested" } : w)),
-    );
-    t.addAudit("Linked work review requested", null, { title: work.title });
-    toast.success("Sent to the university review queue.");
-  }
-
   async function viewThesis(work: LinkedWork) {
     const path = work.metadata.file_path;
     if (!path || t.demo) return;
@@ -655,7 +620,7 @@ export function LinkedWorkSection() {
             />
           </label>
           <label>
-            University repository link
+            Repository link
             <input
               className="field"
               type="url"
@@ -704,12 +669,7 @@ export function LinkedWorkSection() {
                   {work.type === "link" ? (
                     <span className="evidence-badge linked">Unverified link</span>
                   ) : (
-                    <EvidenceBadge
-                      level={work.review_status === "reviewed" ? "Reviewed" : "Linked"}
-                    />
-                  )}
-                  {work.review_status === "requested" && (
-                    <span className="badge warning">Review requested</span>
+                    <EvidenceBadge level="Linked" />
                   )}
                 </div>
                 <h3>{work.title}</h3>
@@ -792,16 +752,9 @@ export function LinkedWorkSection() {
                         <span>
                           {suggestion.level} · {suggestion.confidence} confidence
                         </span>
-                        {suggestion.status !== "suggested" && (
-                          <EvidenceBadge
-                            level={suggestion.status === "reviewed" ? "Reviewed" : "Linked"}
-                          />
-                        )}
+                        {suggestion.status === "confirmed" && <EvidenceBadge level="Linked" />}
                       </div>
                       <p>{suggestion.evidence}</p>
-                      {suggestion.reviewer_name && (
-                        <small>Reviewed by {suggestion.reviewer_name}</small>
-                      )}
                     </div>
                     {suggestion.status === "suggested" ? (
                       <div className="work-suggestion-actions">
@@ -821,7 +774,7 @@ export function LinkedWorkSection() {
                           <Trash2 />
                         </Button>
                       </div>
-                    ) : suggestion.status === "confirmed" ? (
+                    ) : (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -829,16 +782,9 @@ export function LinkedWorkSection() {
                       >
                         Remove
                       </Button>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">Reviewer confirmed</span>
                     )}
                   </div>
                 ))}
-                {canRequestWorkReview(work) && (
-                  <Button variant="outline" size="sm" onClick={() => void requestReview(work)}>
-                    <GraduationCap /> Request review
-                  </Button>
-                )}
               </div>
             )}
           </article>
@@ -898,135 +844,5 @@ function ConnectionRow({
         </Button>
       )}
     </div>
-  );
-}
-
-export function WorkReviewDetailView({ id }: { id: string }) {
-  const t = useTalent();
-  const navigate = useNavigate();
-  const [saving, setSaving] = useState(false);
-  const work = t.linkedWork.find((w) => w.id === id);
-  if (!work)
-    return (
-      <TalentLayout title="Review linked work" allow={["University"]}>
-        <WorkEmpty
-          title="Linked work not found"
-          description="It may have been removed, or you do not have access to it."
-        />
-      </TalentLayout>
-    );
-  const confirmed = work.suggestions.filter((s) => s.status === "confirmed");
-  const done = work.review_status === "reviewed";
-  const eligible = canPublish(t.role);
-
-  async function approve() {
-    if (!work || !eligible || done) return;
-    setSaving(true);
-    try {
-      if (!t.demo) {
-        const result = await supabase.rpc("review_linked_work", { _work_id: work.id });
-        if (result.error) throw new Error(result.error.message);
-        await t.refresh();
-      } else {
-        t.setLinkedWork((list) =>
-          list.map((w) =>
-            w.id === work.id
-              ? {
-                  ...w,
-                  review_status: "reviewed",
-                  reviewer_name: "Dr. Anna Weber",
-                  suggestions: w.suggestions.map((s) =>
-                    s.status === "confirmed"
-                      ? { ...s, status: "reviewed", reviewer_name: "Dr. Anna Weber" }
-                      : s,
-                  ),
-                }
-              : w,
-          ),
-        );
-        t.addAudit(
-          "Linked work reviewed",
-          { status: "Linked" },
-          { title: work.title, status: "Reviewed" },
-        );
-      }
-      toast.success("Linked work upgraded to Reviewed.");
-      await navigate({ to: "/review" });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Review failed.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <TalentLayout title="Review linked work" allow={["University"]}>
-      <Button asChild variant="ghost">
-        <Link to="/review">
-          <ArrowLeft /> Review queue
-        </Link>
-      </Button>
-      <WorkHeading title={work.title} description="External work · reviewer confirmation" />
-      <div className="review-grid review-detail">
-        <section className="review-panel">
-          <h2>Linked work</h2>
-          <div className="detail-section">
-            <EvidenceBadge level={done ? "Reviewed" : "Linked"} />
-            <p>{work.description}</p>
-            {work.metadata.abstract && <p>{work.metadata.abstract}</p>}
-            {work.metadata.readme && <p>{work.metadata.readme}</p>}
-            {work.metadata.supervisor && <p>Supervisor: {work.metadata.supervisor}</p>}
-            {work.url && (
-              <a href={work.url} target="_blank" rel="noreferrer" className="card-link">
-                Open source <ExternalLink size={13} />
-              </a>
-            )}
-          </div>
-        </section>
-        <section className="review-panel">
-          <h2>Confirmed skill suggestions</h2>
-          {confirmed.map((suggestion) => (
-            <article className="criterion-card" key={suggestion.id}>
-              <header>
-                <strong>{skillName(suggestion.skill_id)}</strong>
-                <EvidenceBadge level="Linked" />
-              </header>
-              <p>{suggestion.evidence}</p>
-              <p className="criterion-meta">
-                {suggestion.level} · AI confidence: {suggestion.confidence}
-              </p>
-            </article>
-          ))}
-          {!confirmed.length && !done && (
-            <WorkEmpty
-              title="No confirmed skills"
-              description="The student must confirm at least one suggestion before review."
-            />
-          )}
-          {done && (
-            <WorkEmpty
-              title="Already reviewed"
-              description="A university reviewer has confirmed this external work."
-            />
-          )}
-        </section>
-      </div>
-      <div className="review-bar">
-        <span>
-          {done
-            ? "Already reviewed"
-            : eligible
-              ? `${confirmed.length} confirmed suggestions`
-              : "Only a university reviewer can approve"}
-        </span>
-        <Button
-          disabled={!eligible || done || !confirmed.length || saving}
-          onClick={() => void approve()}
-        >
-          {saving ? <LoaderCircle className="animate-spin" /> : <GraduationCap />} Upgrade to
-          Reviewed
-        </Button>
-      </div>
-    </TalentLayout>
   );
 }

@@ -28,10 +28,9 @@ describe("Talent Pool evidence rules", () => {
     ).toBe(false);
     expect(visibleCandidateInput(student).evidence.some((e) => e.skill_id === "python")).toBe(true);
   });
-  it("allows only the university to publish", () => {
-    expect(canPublish("Company")).toBe(false);
+  it("allows only companies to accept challenges", () => {
     expect(canPublish("Student")).toBe(false);
-    expect(canPublish("University")).toBe(true);
+    expect(canPublish("Company")).toBe(true);
   });
   it("closes challenges only after deadline and requires publishing", () => {
     const challenge = initialChallenges[0];
@@ -73,7 +72,7 @@ describe("Talent Pool evidence rules", () => {
   });
 });
 
-describe("Reviewer approval", () => {
+describe("Company approval", () => {
   it("adds only demonstrated skills, private by default", () => {
     const added = evidenceFromApproval(
       {
@@ -84,7 +83,7 @@ describe("Reviewer approval", () => {
         not_evaluable_notes: [],
       },
       { title: "T", domain: "Logistics" },
-      "Dr. Anna Weber",
+      "ElbeLogistik GmbH",
       "2026-12-04",
     );
     expect(added).toHaveLength(1);

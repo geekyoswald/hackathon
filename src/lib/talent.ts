@@ -67,7 +67,7 @@ export const workSuggestionsSchema = z.object({
 export type Assessment = z.infer<typeof assessmentSchema>;
 export type ChallengeContent = z.infer<typeof challengeSchema>;
 export type MatchResult = z.infer<typeof matchesSchema>;
-export type Role = "Student" | "Company" | "University";
+export type Role = "Student" | "Company";
 export type Challenge = {
   id: string;
   title: string;
@@ -97,15 +97,14 @@ export type Evidence = {
   status: string;
   reviewer?: string;
 };
-export type EvidenceLevel = "Verified" | "Reviewed" | "Linked";
+export type EvidenceLevel = "Verified" | "Linked";
 export type WorkSuggestion = {
   id: string;
   skill_id: string;
   level: "beginner" | "intermediate" | "advanced";
   evidence: string;
   confidence: "low" | "medium" | "high";
-  status: "suggested" | "confirmed" | "reviewed";
-  reviewer_name?: string;
+  status: "suggested" | "confirmed";
 };
 export type LinkedWork = {
   id: string;
@@ -117,8 +116,6 @@ export type LinkedWork = {
   description: string;
   url: string;
   visible: boolean;
-  review_status: "none" | "requested" | "reviewed";
-  reviewer_name?: string;
   created_at: string;
   metadata: {
     authors?: string[];
@@ -394,6 +391,28 @@ export const initialChallenges: Challenge[] = [
     },
     original: null,
   },
+  {
+    id: "30000000-0000-4000-8000-000000000003",
+    title: "Spot delays in loading-bay data",
+    company: "ElbeLogistik GmbH",
+    domain: "Logistics",
+    description: "Find where trucks wait longest and explain what the data can and cannot show.",
+    type: "digital",
+    hours: 3,
+    deadline: "2027-01-29",
+    status: "Published",
+    requirement_id: "20000000-0000-4000-8000-000000000003",
+    skills: ["python", "cleaning", "communication"],
+    content: {
+      ...demoContent,
+      title: "Spot delays in loading-bay data",
+      context: "Trucks queue at a warehouse loading bay. The synthetic timestamps are incomplete.",
+      instructions: "Clean the timestamps, find where waiting builds up and explain the limits.",
+      deliverables: ["Analysis notebook", "Short summary for the shift lead"],
+      estimated_time_hours: 3,
+    },
+    original: null,
+  },
 ];
 export const initialRequirements: Requirement[] = [
   {
@@ -426,6 +445,14 @@ export const initialRequirements: Requirement[] = [
     ],
     status: "Published",
   },
+  {
+    id: "20000000-0000-4000-8000-000000000003",
+    title: "Loading-bay reporting support",
+    description: "Analyse synthetic loading-bay timestamps and explain where delays build up.",
+    company: "ElbeLogistik GmbH",
+    skills: demoSkills,
+    status: "Published",
+  },
 ];
 export const initialEvidence: Evidence[] = [
   ...demoSkills.map((s, i) => ({
@@ -437,7 +464,7 @@ export const initialEvidence: Evidence[] = [
     date: "2026-11-24",
     challenge_title: demoContent.title,
     visible: i !== 2,
-    reviewer: "Dr. Anna Weber",
+    reviewer: "ElbeLogistik GmbH",
     status: i === 2 ? "partially_demonstrated" : "demonstrated",
   })),
   {
@@ -448,7 +475,7 @@ export const initialEvidence: Evidence[] = [
     domain: "Research",
     date: "2026-10-19",
     challenge_title: "Visualising campus energy use",
-    reviewer: "Dr. Anna Weber",
+    reviewer: "ElbeLogistik GmbH",
     visible: true,
     status: "demonstrated",
   },
@@ -467,7 +494,6 @@ export const initialLinkedWork: LinkedWork[] = [
     description: "Reproducible notebooks for exploring forklift sensor gaps and shift patterns.",
     url: "https://github.com/lena-fischer/forklift-sensor-analysis",
     visible: true,
-    review_status: "none",
     created_at: "2026-11-28",
     metadata: {
       languages: ["Python", "Jupyter Notebook"],
@@ -498,7 +524,6 @@ export const initialLinkedWork: LinkedWork[] = [
     description: "Synthetic ECG signal cleaning and contact-noise filtering experiments.",
     url: "https://github.com/lena-fischer/ecg-noise-filter",
     visible: false,
-    review_status: "requested",
     created_at: "2026-11-25",
     metadata: {
       languages: ["Python"],
@@ -527,8 +552,6 @@ export const initialLinkedWork: LinkedWork[] = [
     description: "A fictional methods paper on careful interpretation of wearable sensor data.",
     url: "https://doi.org/10.1007/s10916-026-2048-2",
     visible: true,
-    review_status: "reviewed",
-    reviewer_name: "Dr. Anna Weber",
     created_at: "2026-10-12",
     metadata: {
       authors: ["Lena Fischer", "Jonas Richter"],
@@ -545,20 +568,17 @@ export const initialLinkedWork: LinkedWork[] = [
         level: "intermediate",
         evidence: "The paper describes a reproducible comparison and explicit study limitations.",
         confidence: "high",
-        status: "reviewed",
-        reviewer_name: "Dr. Anna Weber",
+        status: "confirmed",
       },
     ],
   },
 ];
 export const withoutConnectionWork = (works: LinkedWork[], connectionId: string) =>
   works.filter((work) => work.connection_id !== connectionId);
-export const canRequestWorkReview = (work: LinkedWork) =>
-  work.review_status === "none" && work.suggestions.some((s) => s.status === "confirmed");
 export const linkedWorkEvidence = (works: LinkedWork[]): CandidateEvidence[] =>
   works.flatMap((work) =>
     work.suggestions
-      .filter((s) => s.status === "confirmed" || s.status === "reviewed")
+      .filter((s) => s.status === "confirmed")
       .map((s) => ({
         skill_id: s.skill_id,
         level: s.level,
@@ -566,10 +586,10 @@ export const linkedWorkEvidence = (works: LinkedWork[]): CandidateEvidence[] =>
         date: work.created_at.slice(0, 10),
         challenge_title: work.title,
         visible: work.visible,
-        evidence_level: (s.status === "reviewed" ? "Reviewed" : "Linked") as EvidenceLevel,
+        evidence_level: "Linked" as const,
       })),
   );
-const evidenceLevelOrder: Record<EvidenceLevel, number> = { Verified: 0, Reviewed: 1, Linked: 2 };
+const evidenceLevelOrder: Record<EvidenceLevel, number> = { Verified: 0, Linked: 1 };
 export const sortCandidateEvidence = <T extends Pick<CandidateEvidence, "evidence_level">>(
   items: T[],
 ) =>
@@ -603,64 +623,62 @@ export const initialSubmissions: Submission[] = [
       results: demoAssessment.results.map((r) => ({
         ...r,
         confidence: "high",
-        reasoning: r.reasoning + " Reviewed by Dr. Anna Weber.",
+        reasoning: r.reasoning + " Confirmed by ElbeLogistik GmbH.",
       })),
     },
   },
 ];
 export const pendingReviewStatus = "AI assessed – awaiting review";
 initialSubmissions.push({
-  id: "lena-medsense-submission",
-  challenge_id: initialChallenges[1]?.id ?? "",
+  id: "lena-pending-submission",
+  challenge_id: initialChallenges[2]?.id ?? "",
   student_name: "Lena Fischer",
   summary:
-    "Flagged 14 anomalous heart-rate windows in the synthetic wearable data. Most coincide with sensor contact loss rather than physiological change; I describe them as data-quality events, not clinical findings.",
-  repo_url: "https://github.com/example/lena-wearable-signals",
+    "Waiting times peak between 06:00 and 08:00 when two shifts hand over. About 9% of departure times were missing; I excluded those trips and report the effect separately.",
+  repo_url: "https://github.com/example/lena-loading-bay",
   reflection: {
-    first_try: "I used a fixed threshold on heart rate to flag anomalies.",
+    first_try: "I averaged waiting time per day across all trucks.",
     changes_and_why:
-      "I switched to a rolling z-score combined with the contact-quality channel, because the fixed threshold flagged normal exercise peaks.",
-    more_time:
-      "I would ask a clinician to review the flagged windows and test the method on a second synthetic cohort.",
+      "I switched to medians per hour, because a few overnight stays distorted the daily averages.",
+    more_time: "I would compare the peak against the staffing plan before suggesting a cause.",
   },
-  checkpoint_note: "Checked with the challenge contact that contact-quality readings may be used.",
+  checkpoint_note: "Confirmed with the challenge contact how overnight parking is recorded.",
   supervisor_observations: "",
   status: pendingReviewStatus,
   ai: {
     results: [
       {
-        criterion: "Signal analysis in Python",
+        criterion: "Reproducible analysis",
         skill_id: "python",
         status: "demonstrated",
         evidence: [
-          "Notebook computes a rolling z-score and documents window size and thresholds.",
-          "Repository README explains how to rerun the analysis.",
+          "Notebook computes hourly medians and can be rerun from the README.",
+          "Excluded trips are counted and listed.",
         ],
         confidence: "high",
-        reasoning: "Reproducible anomaly detection on the synthetic readings.",
+        reasoning: "Clear, runnable analysis with stated assumptions.",
       },
       {
-        criterion: "Clinical interpretation",
-        skill_id: "clinical",
+        criterion: "Responsible handling of missing data",
+        skill_id: "cleaning",
         status: "partially_demonstrated",
         evidence: [
-          "Summary separates data-quality events from physiological change.",
-          "No discussion of how a clinician would validate the flagged windows.",
+          "Summary reports that about 9% of departure times were missing.",
+          "No check of whether the missing times cluster in the morning peak.",
         ],
         confidence: "medium",
-        reasoning:
-          "Limitations are named, but clinical validation is only mentioned under 'more time'.",
+        reasoning: "Exclusion is disclosed, but its possible bias is not examined.",
       },
       {
-        criterion: "Privacy-aware handling",
-        skill_id: "privacy",
+        criterion: "Clear communication",
+        skill_id: "communication",
         status: "not_evaluable",
-        evidence: ["The submission does not describe how readings were stored or minimised."],
+        evidence: ["The summary for the shift lead is not included in the submission."],
         confidence: "low",
-        reasoning: "Not enough information in the submission to judge privacy handling.",
+        reasoning: "The second deliverable is missing, so this cannot be judged.",
       },
     ],
-    not_evaluable_notes: ["Real patient impact cannot be evaluated from synthetic data."],
+    not_evaluable_notes: ["Effects on real loading-bay operations cannot be evaluated."],
   },
   human: null,
 });
@@ -850,12 +868,13 @@ export const visibleCandidateInput = (c: Candidate) => ({
 });
 export const challengeOpen = (c: Pick<Challenge, "status" | "deadline">, now = new Date()) =>
   c.status === "Published" && new Date(c.deadline + "T23:59:59Z") > now;
-export const canPublish = (role: Role) => role === "University";
+/** The company that owns a challenge accepts it and validates work submitted to it. */
+export const canPublish = (role: Role) => role === "Company";
 export const meta = (title: string, description: string) => ({
   meta: [
-    { title: `${title} · OVGU Talent Pool` },
+    { title: `${title} · Talent Pool` },
     { name: "description", content: description },
-    { property: "og:title", content: `${title} · OVGU Talent Pool` },
+    { property: "og:title", content: `${title} · Talent Pool` },
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

@@ -5,7 +5,7 @@ export const Route = createFileRoute("/")({
   head: () =>
     meta(
       "Your workspace",
-      "Prove practical skills with university-reviewed challenges at OVGU Magdeburg.",
+      "Prove practical skills with company challenges and human-reviewed evidence.",
     ),
   component: OverviewView,
 });

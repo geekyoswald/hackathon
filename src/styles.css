@@ -1519,10 +1519,6 @@
   background: var(--success-soft);
   color: var(--success);
 }
-.evidence-badge.reviewed {
-  background: var(--accent);
-  color: var(--primary);
-}
 .evidence-badge.linked {
   background: var(--muted);
   color: var(--muted-foreground);

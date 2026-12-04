@@ -16,6 +16,7 @@ import {
   BriefcaseBusiness,
   UsersRound,
   Search,
+  Handshake,
   LogIn,
 } from "lucide-react";
 import {
@@ -28,19 +29,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { useTalent } from "./talent-provider";
 import { DemoBar, DemoButton } from "./demo-mode";
-import type { Role } from "@/lib/talent";
-export function UniversityMark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 40 46" fill="none" aria-label="OVGU">
-      <path
-        d="M8 4h23v6H8zM8 14h23v3H8zM8 21h23v3H8zM8 28h23v3H8zM8 35h23v3H8zM4 42h31"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <path d="M12 4v34m7-34v34m7-34v34" stroke="currentColor" strokeWidth="1" />
-      <path d="M4 4h3m25 0h3" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
+import { demoCompanyName, type Role } from "@/lib/talent";
+export function BrandMark() {
+  return <Handshake className="brand-mark" aria-hidden="true" />;
 }
 const navStudent = [
   { to: "/" as const, label: "Overview", icon: LayoutDashboard },
@@ -64,45 +55,30 @@ export function TalentLayout({
   const name = t.demo
     ? t.role === "Student"
       ? "Lena Fischer"
-      : t.role === "Company"
-        ? "ElbeLogistik GmbH"
-        : "Dr. Anna Weber"
+      : t.demoCompany
     : (t.account?.profile.display_name ?? "Your account");
   const nav =
     t.role === "Student"
       ? navStudent
-      : t.role === "Company"
-        ? [
-            navStudent[0],
-            { to: "/requirements" as const, label: "My requirements", icon: BriefcaseBusiness },
-            { to: "/challenges" as const, label: "Challenges", icon: Compass },
-            { to: "/matches" as const, label: "Evidence coverage", icon: UsersRound },
-          ]
-        : [
-            { to: "/review" as const, label: "Review queue", icon: ShieldCheck },
-            { to: "/matches" as const, label: "Competency search", icon: Search },
-            { to: "/requirements" as const, label: "Requirements", icon: BriefcaseBusiness },
-            { to: "/challenges" as const, label: "Challenges", icon: Compass },
-          ];
-  const allRoles: Role[] = ["Student", "Company", "University"];
-  // The university home screen is the review queue.
-  const current =
-    t.role === "University" && location.pathname === "/" ? "/review" : location.pathname;
+      : [
+          navStudent[0],
+          { to: "/requirements" as const, label: "My requirements", icon: BriefcaseBusiness },
+          { to: "/review" as const, label: "Review", icon: ShieldCheck },
+          { to: "/challenges" as const, label: "Challenges", icon: Compass },
+          { to: "/matches" as const, label: "Find evidence", icon: UsersRound },
+        ];
+  const allRoles: Role[] = ["Student", "Company"];
   return (
     <div className="app-shell">
       <aside className={`sidebar ${menu ? "open" : ""}`}>
         <Link to="/" className="brand" onClick={() => setMenu(false)}>
-          <UniversityMark />
+          <BrandMark />
           <div className="brand-name">
-            OVGU<span>TALENT POOL</span>
+            TALENT<span>POOL</span>
           </div>
         </Link>
         <div className="nav-label">
-          {t.role === "Student"
-            ? "Your workspace"
-            : t.role === "Company"
-              ? "Company workspace"
-              : "University workspace"}
+          {t.role === "Student" ? "Your workspace" : "Company workspace"}
         </div>
         <nav>
           {nav
@@ -111,7 +87,7 @@ export function TalentLayout({
               <Link
                 key={n.to}
                 to={n.to}
-                className={`nav-link ${current === n.to ? "active" : ""}`}
+                className={`nav-link ${location.pathname === n.to ? "active" : ""}`}
                 onClick={() => setMenu(false)}
               >
                 <n.icon />
@@ -163,6 +139,7 @@ export function TalentLayout({
                 value={t.role}
                 onChange={(e) => {
                   t.setRole(e.target.value as Role);
+                  t.setDemoCompany(demoCompanyName);
                   void navigate({ to: "/" });
                 }}
               >
@@ -244,9 +221,7 @@ export function TalentLayout({
           )}
           <footer className="app-footer">
             <div>
-              <span>
-                {t.demo ? "Prototype · All data is fictional" : "Private university workspace"}
-              </span>
+              <span>{t.demo ? "Prototype · All data is fictional" : "Private workspace"}</span>
               <Link to="/data-protection">Privacy & consent</Link>
             </div>
           </footer>

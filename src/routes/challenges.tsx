@@ -3,10 +3,7 @@ import { ChallengesView } from "@/components/talent-views";
 import { meta } from "@/lib/talent";
 export const Route = createFileRoute("/challenges")({
   head: () =>
-    meta(
-      "Explore challenges",
-      "Explore challenges for the internal, human-reviewed OVGU Talent Pool.",
-    ),
+    meta("Explore challenges", "Explore challenges on Talent Pool, with human-reviewed evidence."),
   component: Page,
 });
 function Page() {

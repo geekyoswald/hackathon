@@ -83,16 +83,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "OVGU Talent Pool" },
+      { title: "Talent Pool" },
       {
         name: "description",
-        content: "Practical skills. Human-reviewed evidence. OVGU Magdeburg.",
+        content: "Practical skills. Human-reviewed evidence.",
       },
-      { name: "author", content: "OVGU Magdeburg" },
-      { property: "og:title", content: "OVGU Talent Pool" },
+      { name: "author", content: "Talent Pool" },
+      { property: "og:title", content: "Talent Pool" },
       {
         property: "og:description",
-        content: "Practical skills. Human-reviewed evidence. OVGU Magdeburg.",
+        content: "Practical skills. Human-reviewed evidence.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -205,7 +205,7 @@ export function ChallengeCard({
       <div className="challenge-card-footer">
         <span className="flex items-center gap-1">
           <ShieldCheck size={12} />
-          University-approved
+          Company-approved
         </span>
         <Link to="/challenges/$id" params={{ id: challenge.id }} className="card-link">
           View challenge <ArrowRight />
@@ -289,7 +289,7 @@ function CompetencyTable({ consent = false }: { consent?: boolean }) {
         {t.evidence.length === 0 && (
           <Empty
             title="Your evidence starts here"
-            description="Validated competencies will appear after a university reviewer approves your work."
+            description="Validated competencies appear after a company approves your work."
           />
         )}
       </div>
@@ -354,7 +354,7 @@ function SkillChips() {
       source: e.challenge_title,
       sourceKind: "Source challenge" as const,
       result: statusLabel[e.status] ?? e.status,
-      reviewer: e.reviewer ?? "University reviewer",
+      reviewer: e.reviewer ?? "Challenge owner",
       date: e.date,
       challengeId: t.challenges.find((c) => c.title === e.challenge_title)?.id,
       share: (visible: boolean) => void setSharing(e, visible),
@@ -366,12 +366,12 @@ function SkillChips() {
           key: s.id,
           name: skillName(s.skill_id),
           level: s.level[0]?.toUpperCase() + s.level.slice(1),
-          badge: (s.status === "reviewed" ? "Reviewed" : "Linked") as EvidenceLevel,
+          badge: "Linked" as EvidenceLevel,
           visible: w.visible,
           source: w.title,
           sourceKind: "Linked work" as const,
           result: s.evidence,
-          reviewer: s.reviewer_name ?? "Not reviewed",
+          reviewer: "Not reviewed",
           date: w.created_at.slice(0, 10),
           share: (visible: boolean) => void setWorkSharing(w, visible),
         })),
@@ -383,7 +383,7 @@ function SkillChips() {
     return (
       <Empty
         title="No skills yet"
-        description="Skills appear here after a university reviewer approves your work."
+        description="Skills appear here after a company approves your work."
       />
     );
   return (
@@ -452,7 +452,6 @@ function SkillChips() {
 export function OverviewView() {
   const t = useTalent();
   if (t.role === "Company") return <CompanyOverview />;
-  if (t.role === "University") return <UniversityOverview />;
   const first = t.demo
     ? t.demoProfile.display_name.split(" ")[0]
     : (t.account?.profile.display_name.split(" ")[0] ?? "there");
@@ -490,7 +489,10 @@ export function OverviewView() {
 }
 function CompanyOverview() {
   const t = useTalent();
-  const name = t.demo ? demoCompanyName : (t.requirements[0]?.company ?? "Your company");
+  const name = t.demo ? t.demoCompany : (t.requirements[0]?.company ?? "Your company");
+  const toReview =
+    t.submissions.filter((s) => s.ai && !s.human).length +
+    t.challenges.filter((c) => c.status === "In review").length;
   const published = t.requirements.filter((r) =>
     ["Published", "Candidates"].includes(requirementStage(r, t.challenges, t.submissions)),
   ).length;
@@ -508,6 +510,14 @@ function CompanyOverview() {
           </Button>
         }
       />
+      {toReview > 0 && (
+        <p className="coverage-line">
+          <span>{toReview} waiting for your decision</span>
+          <Link to="/review" className="card-link">
+            Review <ArrowRight />
+          </Link>
+        </p>
+      )}
       {t.requirements.map((r) => {
         const stage = requirementStage(r, t.challenges, t.submissions);
         const current = requirementStages.indexOf(stage);
@@ -540,19 +550,6 @@ function CompanyOverview() {
           description="Create your first requirement to start a challenge."
         />
       )}
-    </TalentLayout>
-  );
-}
-function UniversityOverview() {
-  const t = useTalent();
-  const waiting =
-    t.submissions.filter((s) => s.ai && !s.human).length +
-    t.challenges.filter((c) => c.status === "In review").length +
-    t.linkedWork.filter((w) => w.review_status === "requested").length;
-  return (
-    <TalentLayout title="Review queue">
-      <Heading title="Review queue" description={`${waiting} awaiting review`} />
-      <ReviewQueue />
     </TalentLayout>
   );
 }
@@ -708,7 +705,7 @@ export function ChallengeDetailView({ id }: { id: string }) {
                 )}
               </div>
               <div className="detail-section">
-                <h2>What reviewers will look for</h2>
+                <h2>What the company will look for</h2>
                 {c.content.evaluation_criteria.map((r) => (
                   <div className="criteria-row" key={r.skill_id}>
                     <strong>{r.criterion}</strong>
@@ -718,7 +715,7 @@ export function ChallengeDetailView({ id }: { id: string }) {
                 <AiWhy
                   value={
                     c.original ??
-                    "This challenge was drafted around the required competencies. The university reviews its relevance, feasibility and evaluation criteria before publishing."
+                    "This challenge was drafted around the required competencies. The company checked it before publishing."
                   }
                 />
               </div>
@@ -751,7 +748,7 @@ export function ChallengeDetailView({ id }: { id: string }) {
           </div>
           <div className="ai-note">
             <ShieldCheck />
-            University-approved
+            Approved by the company
           </div>
           {t.role === "Student" && (
             <Button
@@ -771,8 +768,8 @@ export function ChallengeDetailView({ id }: { id: string }) {
             <LockKeyhole size={18} />
             <h3>Your work stays private</h3>
             <p>
-              Only you and university reviewers can see your raw submission. You choose which
-              reviewed competencies are visible to companies.
+              Only you and the company that set this challenge can see your submission. You choose
+              which reviewed competencies are visible to companies.
             </p>
           </div>
         </aside>
@@ -907,7 +904,7 @@ function SubmissionForm({ challenge, onCancel }: { challenge: Challenge; onCance
           onChange={(e) => setForm({ ...form, repo_url: e.target.value })}
         />
         <small>
-          Use a repository link and/or upload a file. Reviewers must be able to access it.
+          Use a repository link and/or upload a file. The company must be able to access it.
         </small>
       </label>
       <label>
@@ -957,7 +954,7 @@ function SubmissionForm({ challenge, onCancel }: { challenge: Challenge; onCance
       </div>
       <p className="table-note">
         <LockKeyhole />
-        Your submission is private and is never shared with companies.
+        Submitting shares this work with {challenge.company} only, so it can review it.
       </p>
     </form>
   );
@@ -1040,8 +1037,8 @@ export function SubmissionsView() {
             </DialogTitle>
             <DialogDescription>
               {selected?.human
-                ? "Validated by a university reviewer. Visibility is controlled on your profile."
-                : "AI suggestions are provisional until a university reviewer validates your work."}
+                ? "Validated by the company. Visibility is controlled on your profile."
+                : "AI suggestions are provisional until the company validates your work."}
             </DialogDescription>
           </DialogHeader>
           {selected && (
@@ -1104,11 +1101,7 @@ export function ProfileView() {
               ? t.demoProfile.display_name
               : (t.account?.profile.display_name ?? "Your profile")}
           </h2>
-          <p>
-            {t.demo
-              ? "B.Sc. Computer science · Otto von Guericke University Magdeburg"
-              : (t.account?.profile.domain ?? "Student · OVGU Magdeburg")}
-          </p>
+          <p>{t.demo ? "B.Sc. Computer science" : (t.account?.profile.domain ?? "Student")}</p>
           <Badge status="success">
             <ShieldCheck size={11} />
             {t.evidence.length} Verified competencies
@@ -1154,7 +1147,7 @@ export function RequirementsView({
   }, [openId]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [company, setCompany] = useState("ElbeLogistik GmbH");
+  const [company, setCompany] = useState(demoCompanyName);
   const [type, setType] = useState<"digital" | "physical">("digital");
   const [feedback, setFeedback] = useState("");
   const [draft, setDraft] = useState<Challenge["content"] | null>(null);
@@ -1184,7 +1177,7 @@ export function RequirementsView({
             .insert({
               owner_id: t.user?.id ?? "",
               name: company,
-              description: "University partner",
+              description: "Company",
             })
             .select("id")
             .single();
@@ -1212,7 +1205,7 @@ export function RequirementsView({
         id,
         title,
         description,
-        company: t.demo ? demoCompanyName : company,
+        company: t.demo ? t.demoCompany : company,
         skills: output.skills,
         status: "Draft",
         ...(t.user && !t.demo ? { owner_id: t.user.id } : {}),
@@ -1251,7 +1244,7 @@ export function RequirementsView({
       toast.success("Challenge draft ready for your review");
     } catch {}
   }
-  async function sendReview() {
+  async function acceptDraft() {
     if (!r || !draft) return;
     if (new Date(deadline + "T23:59:00Z") <= new Date()) {
       toast.error("Choose a future deadline");
@@ -1282,7 +1275,15 @@ export function RequirementsView({
           .single();
         if (result.error) throw new Error(result.error.message);
         id = result.data.id;
+        const accepted = await supabase
+          .from("challenges")
+          .update({ status: "Published", reviewer_id: t.user?.id ?? "" })
+          .eq("id", id);
+        if (accepted.error) throw new Error(accepted.error.message);
       }
+      t.setRequirements((list) =>
+        list.map((v) => (v.id === r.id ? { ...v, status: "Published" } : v)),
+      );
       t.setChallenges((list) => [
         {
           id,
@@ -1293,7 +1294,7 @@ export function RequirementsView({
           type,
           hours: content.estimated_time_hours,
           deadline,
-          status: "In review",
+          status: "Published",
           requirement_id: r.id,
           ...(t.user && !t.demo ? { owner_id: t.user.id } : {}),
           skills: r.skills.map((s) => s.skill_id),
@@ -1302,16 +1303,16 @@ export function RequirementsView({
         },
         ...list,
       ]);
-      t.addAudit("Challenge sent for human review", original, content);
+      t.addAudit("Challenge accepted and published", original, content);
       setDraft(null);
       setSelected(null);
-      toast.success("Sent to a university reviewer. Not published yet.");
+      toast.success("Challenge accepted and published.");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save challenge");
     }
   }
   return (
-    <TalentLayout title="Company requirements" allow={["Company", "University"]}>
+    <TalentLayout title="Company requirements" allow={["Company"]}>
       <Heading
         title="Requirements"
         action={
@@ -1335,7 +1336,7 @@ export function RequirementsView({
             Company name
             <input
               className="field"
-              value={t.demo ? demoCompanyName : company}
+              value={t.demo ? t.demoCompany : company}
               readOnly={t.demo}
               onChange={(e) => setCompany(e.target.value)}
               required
@@ -1473,7 +1474,7 @@ export function RequirementsView({
               className="form-grid"
               onSubmit={(e) => {
                 e.preventDefault();
-                sendReview();
+                void acceptDraft();
               }}
             >
               <AiWhy value={original} />
@@ -1590,7 +1591,7 @@ export function RequirementsView({
               <div className="form-actions">
                 <Button disabled={t.busy} type="submit">
                   <ShieldCheck />
-                  Send for university review
+                  Accept and publish
                 </Button>
                 <Button variant="outline" type="button" disabled={t.busy} onClick={generate}>
                   <RefreshCw />
@@ -1665,7 +1666,7 @@ export function RequirementsView({
 }
 export function ReviewView({ openChallenge }: { openChallenge?: string | undefined }) {
   return (
-    <TalentLayout title="Review queue" allow={["University"]}>
+    <TalentLayout title="Review queue" allow={["Company"]}>
       <Heading title="Review queue" />
       <ReviewQueue history openChallenge={openChallenge} />
     </TalentLayout>
@@ -1687,10 +1688,9 @@ function ReviewQueue({
   const submissions = t.submissions.filter((s) => s.ai && !s.human);
   const reviewed = t.submissions.filter((s) => s.human);
   const drafts = t.challenges.filter((c) => c.status === "In review");
-  const linkedWork = t.linkedWork.filter((w) => w.review_status === "requested");
   async function approveChallenge(c: Challenge) {
     if (!eligible) {
-      toast.error("Only a university reviewer can approve challenges");
+      toast.error("Only the company can accept its challenges");
       return;
     }
     if (!t.demo) {
@@ -1708,7 +1708,7 @@ function ReviewQueue({
       list.map((r) => (r.id === c.requirement_id ? { ...r, status: "Published" } : r)),
     );
     t.addAudit("Challenge approved and published", c.original, c.content);
-    toast.success("Challenge approved and published");
+    toast.success("Challenge accepted and published");
     setReviewChallenge(null);
   }
   if (reviewChallenge)
@@ -1748,7 +1748,7 @@ function ReviewQueue({
         <div className="form-actions">
           <Button disabled={!eligible} onClick={() => approveChallenge(reviewChallenge)}>
             <ShieldCheck />
-            Approve & publish
+            Accept & publish
           </Button>
           <Button
             variant="outline"
@@ -1793,20 +1793,6 @@ function ReviewQueue({
           </Button>
         </div>
       ))}
-      {linkedWork.map((w) => (
-        <div className="list-row" key={w.id}>
-          <div>
-            <h3>{w.title}</h3>
-            <p>{w.student_id === "lena" ? "Lena Fischer" : "Student"} · Linked work</p>
-            <EvidenceBadge level="Linked" />
-          </div>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/review/work/$id" params={{ id: w.id }}>
-              Review linked work <ArrowUpRight />
-            </Link>
-          </Button>
-        </div>
-      ))}
       {drafts.map((c) => (
         <div className="list-row" key={c.id}>
           <div>
@@ -1821,10 +1807,10 @@ function ReviewQueue({
           </Button>
         </div>
       ))}
-      {!drafts.length && !submissions.length && !linkedWork.length && (
+      {!drafts.length && !submissions.length && (
         <Empty
           title="The queue is clear"
-          description="New challenge drafts, assessed submissions and linked-work requests will appear here."
+          description="Challenge drafts and assessed submissions will appear here."
         />
       )}
       {history && reviewed.length > 0 && (
@@ -1856,7 +1842,7 @@ export function ReviewDetailView({ id }: { id: string }) {
   const s = t.submissions.find((v) => v.id === id);
   if (!s)
     return (
-      <TalentLayout title="Review submission" allow={["University"]}>
+      <TalentLayout title="Review submission" allow={["Company"]}>
         <Empty
           title="Submission not found"
           description="It may have been removed, or you do not have access to it."
@@ -1897,8 +1883,8 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
           reasoning:
             d?.comment.trim() ||
             (status === r.status
-              ? "Reviewer agreed with the AI suggestion."
-              : "Changed by reviewer."),
+              ? "The company agreed with the AI suggestion."
+              : "Changed by the company."),
         };
       }),
       not_evaluable_notes: ai.not_evaluable_notes,
@@ -1916,7 +1902,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
           const added = evidenceFromApproval(
             edited,
             challenge,
-            "Dr. Anna Weber",
+            t.demoCompany,
             new Date().toISOString().slice(0, 10),
           );
           t.setEvidence((list) => [
@@ -1936,7 +1922,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
     }
   }
   return (
-    <TalentLayout title="Review submission" allow={["University"]}>
+    <TalentLayout title="Review submission" allow={["Company"]}>
       <Button asChild variant="ghost">
         <Link to="/review">
           <ArrowLeft />
@@ -2011,7 +1997,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
               <article className="criterion-card" key={`${r.skill_id}-${i}`}>
                 <header>
                   <strong>{r.criterion}</strong>
-                  {differs && <span className="changed-marker">Changed by reviewer</span>}
+                  {differs && <span className="changed-marker">Changed by company</span>}
                 </header>
                 <div className="criterion-cols">
                   <div>
@@ -2090,7 +2076,7 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
           {done
             ? "Already approved"
             : !eligible
-              ? "Only a university reviewer can approve"
+              ? "Only the company can approve"
               : `${decided} of ${total} decisions made${changed ? ` · ${changed} changed` : ""}`}
         </span>
         <Button disabled={!eligible || done || !ai || decided < total || saving} onClick={submit}>
@@ -2109,7 +2095,7 @@ export function MatchesView({
   autoRun?: boolean;
 }) {
   return (
-    <TalentLayout title="Competency search" allow={["University", "Company"]}>
+    <TalentLayout title="Competency search" allow={["Company"]}>
       <Heading title="Competency search" />
       <CompetencySearch openRequirement={openRequirement} autoRun={autoRun} />
     </TalentLayout>
@@ -2223,10 +2209,7 @@ function CompetencySearch({
             </option>
           ))}
         </select>
-        <Button
-          disabled={t.busy || !requirement || (!t.demo && t.role !== "University")}
-          onClick={match}
-        >
+        <Button disabled={t.busy || !requirement} onClick={match}>
           <Sparkles />
           Find evidence matches
         </Button>
@@ -2258,7 +2241,7 @@ function CompetencySearch({
                       </span>
                       <div>
                         <h3>{c?.name ?? "Student " + m.student_id.slice(0, 8)}</h3>
-                        <p>{c?.domain ?? "University student"}</p>
+                        <p>{c?.domain ?? "Student"}</p>
                       </div>
                     </div>
                     <p>{m.explanation}</p>
@@ -2282,9 +2265,7 @@ function CompetencySearch({
                           {w.type === "link" ? (
                             <span className="evidence-badge linked">Unverified link</span>
                           ) : (
-                            <EvidenceBadge
-                              level={w.review_status === "reviewed" ? "Reviewed" : "Linked"}
-                            />
+                            <EvidenceBadge level="Linked" />
                           )}
                         </span>
                       ))}
@@ -2386,9 +2367,7 @@ function CompetencySearch({
                           {w.type === "link" ? (
                             <span className="evidence-badge linked">Unverified link</span>
                           ) : (
-                            <EvidenceBadge
-                              level={w.review_status === "reviewed" ? "Reviewed" : "Linked"}
-                            />
+                            <EvidenceBadge level="Linked" />
                           )}
                         </span>
                       ))}
@@ -2404,7 +2383,7 @@ function CompetencySearch({
           {!t.demo && (
             <Empty
               title="Select a requirement to find shared evidence"
-              description="Only university staff can request candidate matching for live accounts."
+              description="Matching uses only the evidence students have chosen to share."
             />
           )}
         </>
@@ -2423,92 +2402,49 @@ function CompetencySearch({
 }
 export function AuditView() {
   const t = useTalent();
-  const [tab, setTab] = useState<"audit" | "ai">("audit");
   return (
     <TalentLayout title="Audit log">
       <Heading title="Audit log" />
-      <div className="toolbar">
-        <Button variant={tab === "audit" ? "default" : "outline"} onClick={() => setTab("audit")}>
-          <ScrollText />
-          Human actions & approvals
-        </Button>
-        {t.role !== "Company" && (
-          <Button variant={tab === "ai" ? "default" : "outline"} onClick={() => setTab("ai")}>
-            <Sparkles />
-            AI call logs
-          </Button>
-        )}
-        <span className="text-xs text-muted-foreground ml-auto">
-          {t.demo ? "Demo session history" : "Private account history"}
-        </span>
-      </div>
-      {tab === "audit"
-        ? t.audit.map((a) => (
-            <div className="list-row" key={a.id}>
-              <div className="w-full">
-                <div className="flex items-center justify-between gap-4">
-                  <h3>{a.action}</h3>
-                  <Badge
-                    status={
-                      a.action.includes("validated") || a.action.includes("approved")
-                        ? "success"
-                        : ""
-                    }
-                  >
-                    {a.action.startsWith("AI:") ? "AI-generated" : "Human action"}
-                  </Badge>
-                </div>
-                <p>
-                  {a.actor} · {new Date(a.date).toLocaleString("en-GB")}
-                </p>
-                <details className="why">
-                  <summary>Original & edited versions</summary>
-                  <div className="review-grid">
-                    <div>
-                      <strong>Original</strong>
-                      <pre>{JSON.stringify(a.original, null, 2)}</pre>
-                    </div>
-                    <div>
-                      <strong>Human-edited / approved</strong>
-                      <pre>{JSON.stringify(a.edited, null, 2)}</pre>
-                    </div>
-                  </div>
-                </details>
-              </div>
+      {t.audit.map((a) => (
+        <div className="list-row" key={a.id}>
+          <div className="w-full">
+            <div className="flex items-center justify-between gap-4">
+              <h3>{a.action}</h3>
+              <Badge
+                status={
+                  a.action.includes("validated") || a.action.includes("approved") ? "success" : ""
+                }
+              >
+                {a.action.startsWith("AI:") ? "AI-generated" : "Human action"}
+              </Badge>
             </div>
-          ))
-        : t.calls.map((c) => (
-            <div className="list-row" key={c.id}>
-              <div className="w-full">
-                <div className="flex justify-between gap-3">
-                  <h3>{c.endpoint}</h3>
-                  <Badge status={c.status}>{c.status}</Badge>
+            <p>
+              {a.actor} · {new Date(a.date).toLocaleString("en-GB")}
+            </p>
+            <details className="why">
+              <summary>Original & edited versions</summary>
+              <div className="review-grid">
+                <div>
+                  <strong>Original</strong>
+                  <pre>{JSON.stringify(a.original, null, 2)}</pre>
                 </div>
-                <p>
-                  {new Date(c.date).toLocaleString("en-GB")} · {c.duration} ms ·{" "}
-                  {t.demo ? "Mock response" : "Server request"}
-                </p>
-                <details className="why">
-                  <summary>Request & response</summary>
-                  <pre>{JSON.stringify({ input: c.input, output: c.output }, null, 2)}</pre>
-                </details>
+                <div>
+                  <strong>Human-edited / approved</strong>
+                  <pre>{JSON.stringify(a.edited, null, 2)}</pre>
+                </div>
               </div>
-            </div>
-          ))}
-      {tab === "audit" && !t.audit.length && (
+            </details>
+          </div>
+        </div>
+      ))}
+      {!t.audit.length && (
         <Empty title="No actions yet" description="Your approvals and changes will appear here." />
-      )}
-      {tab === "ai" && !t.calls.length && (
-        <Empty
-          title="No AI calls in this session"
-          description="Extract skills, generate a challenge, assess a submission, or find matches to create a logged request."
-        />
       )}
       <p className="table-note">
         <LockKeyhole />
         {t.demo
           ? "Demo interactions reset when the page is reloaded. Real account records are stored securely."
-          : "AI request and response logs are visible only to university staff."}
+          : "AI requests are logged on the server."}
       </p>
     </TalentLayout>
   );
@@ -2522,7 +2458,7 @@ export function DataProtectionView() {
           <h2>What is stored</h2>
           <p>
             Account details, your competency profile, challenge submissions, reflection notes, AI
-            suggestions, reviewer edits and approvals, and per-skill sharing preferences. Uploaded
+            suggestions, company edits and approvals, and per-skill sharing preferences. Uploaded
             files are stored privately. All sample companies, students, and submissions in the demo
             are fictional.
           </p>
@@ -2535,14 +2471,13 @@ export function DataProtectionView() {
               controls.
             </li>
             <li>
-              <strong>University staff:</strong> submissions and assessments needed for human
-              review, shared evidence for matching, and AI request logs for oversight. Matching uses
-              only the evidence you have shared.
+              <strong>The company that set a challenge:</strong> your submission, files, reflection
+              and the AI assessment for that challenge, so it can review them.
             </li>
             <li>
-              <strong>Companies:</strong> only competencies and linked items you have explicitly
-              made visible, with their Verified, Reviewed, Linked, or Unverified link label. Never
-              raw submissions, reflection notes, or private thesis files.
+              <strong>Other companies:</strong> only competencies and linked items you have
+              explicitly made visible, labelled Verified, Linked, or Unverified link. Never your
+              submissions, reflection notes, or private thesis files.
             </li>
           </ul>
         </div>
@@ -2574,11 +2509,10 @@ export function DataProtectionView() {
         <div className="detail-section">
           <h2>Retention & deletion</h2>
           <p>
-            This is a prototype, not an approved university data-processing policy. Demo
-            interactions are temporary. Stored account records remain until university
-            administrators remove them. Production retention periods, deletion procedures, legal
-            basis, and the university data protection contact must be agreed before real student
-            data is used.
+            This is a prototype, not an approved data-processing policy. Demo interactions are
+            temporary. Stored account records remain until the platform operator removes them.
+            Retention periods, deletion procedures, legal basis, and the data protection contact
+            must be agreed before real student data is used.
           </p>
         </div>
       </div>
@@ -2638,8 +2572,8 @@ export function SettingsView() {
           )}
         </div>
         <p>
-          Demo role switching never grants account permissions. New accounts start as students;
-          university staff assign company and university roles.
+          Demo role switching never grants account permissions. New accounts start as students; the
+          platform operator assigns company roles.
         </p>
       </section>
       <form
@@ -2700,43 +2634,6 @@ export function SettingsView() {
           {saving ? "Saving…" : "Save profile"}
         </Button>
       </form>
-      {t.role === "University" && (
-        <section className="detail-section">
-          <h2>AI response mode</h2>
-          <div className="flex items-center gap-3 my-4">
-            <Switch
-              aria-label="Mock AI responses"
-              checked={t.mockAi}
-              onCheckedChange={async (mock_ai) => {
-                if (!t.demo) {
-                  const result = await supabase
-                    .from("app_settings")
-                    .update({ mock_ai })
-                    .eq("id", "global");
-                  if (result.error) {
-                    toast.error(result.error.message);
-                    return;
-                  }
-                }
-                t.setMockAi(mock_ai);
-                toast.success(
-                  t.demo
-                    ? "Demo always uses safe mock responses"
-                    : mock_ai
-                      ? "Mock responses enabled"
-                      : "Live n8n requests enabled",
-                );
-              }}
-            />
-            <span className="text-xs">Mock AI responses {t.mockAi ? "on" : "off"}</span>
-          </div>
-          <p>
-            {t.demo
-              ? "The demo always returns synthetic responses. This switch previews the university setting."
-              : "The server uses mock responses when MOCK_AI is true or this setting is enabled. Live mode requires N8N_BASE_URL and N8N_SECRET."}
-          </p>
-        </section>
-      )}
     </TalentLayout>
   );
 }

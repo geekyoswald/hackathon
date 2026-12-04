@@ -69,8 +69,8 @@ export const storySteps = [
     caption: "ElbeLogistik describes the work it needs. It starts as a draft.",
   },
   {
-    title: "AI drafts, reviewer approves",
-    caption: "AI extracted skills and generated a challenge. Dr. Weber approves it here.",
+    title: "AI drafts, company decides",
+    caption: "AI extracted skills and drafted a challenge. ElbeLogistik accepts or rejects it.",
   },
   {
     title: "Lena submits",
@@ -80,7 +80,7 @@ export const storySteps = [
   {
     title: "AI assesses, human decides",
     caption:
-      "Choose a decision per criterion and approve. Next simulates Dr. Weber agreeing if you skip it.",
+      "Choose a decision per criterion and approve. Next simulates ElbeLogistik agreeing if you skip it.",
   },
   {
     title: "Lena controls sharing",
@@ -89,6 +89,6 @@ export const storySteps = [
   {
     title: "A different domain (stretch)",
     caption:
-      "For MedSense, Lena appears with a “Different domain” flag and her shared ECG repository. No ranking.",
+      "Switched to MedSense: Lena appears with a “Different domain” flag and her shared ECG repository. No ranking.",
   },
 ];

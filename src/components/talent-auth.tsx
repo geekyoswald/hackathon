@@ -73,12 +73,12 @@ export function AuthView() {
       <section className="auth-brand">
         <div>
           <Link to="/" className="font-bold text-xl">
-            OVGU TALENT POOL
+            TALENT POOL
           </Link>
         </div>
         <div>
           <h1>Sign in</h1>
-          <p>Otto von Guericke University Magdeburg</p>
+          <p>Companies and students, connected by practical work.</p>
         </div>
       </section>
       <section className="auth-form-area">
@@ -132,10 +132,10 @@ export function AuthView() {
               </h2>
               <p>
                 {mode === "signup"
-                  ? "Create your student account. Other roles are assigned by the university."
+                  ? "Create your student account. Company roles are assigned by the platform operator."
                   : mode === "forgot"
                     ? "We’ll send a secure link to your email address."
-                    : "Use your university account."}
+                    : "Use your Talent Pool account."}
               </p>
               {error && (
                 <div role="alert" className="error-banner">
@@ -163,7 +163,7 @@ export function AuthView() {
                     className="field"
                     type="email"
                     autoComplete="email"
-                    placeholder="you@ovgu.de"
+                    placeholder="you@example.com"
                     required
                     maxLength={255}
                     value={email}
@@ -233,9 +233,7 @@ export function AuthView() {
                     : "Already have an account? Sign in"}
                 </Button>
               </div>
-              <p className="text-center mt-5">
-                Internal university platform · Not a public job portal
-              </p>
+              <p className="text-center mt-5">Practical challenges · Not a job board</p>
             </>
           )}
         </div>

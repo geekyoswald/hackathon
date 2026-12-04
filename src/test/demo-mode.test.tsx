@@ -55,7 +55,10 @@ describe("Demo mode", () => {
       });
       await waitFor(() => expect(state.demoStep).toBe(step));
     }
-    expect(state.role).toBe("University");
+    expect(state.role).toBe("Company");
+    expect(state.requirements.map((r) => r.company)).toEqual(["MedSense Magdeburg"]);
+    expect(state.evidence.every((e) => e.visible)).toBe(true);
+    await act(async () => state.setRole("Student"));
     const submission = state.submissions.find((s) => s.id === storyIds.submission);
     expect(submission?.human).toBeTruthy();
     expect(state.evidence.length).toBeGreaterThan(evidenceBefore);
@@ -66,5 +69,6 @@ describe("Demo mode", () => {
     });
     expect(state.submissions.some((s) => s.id === storyIds.submission)).toBe(false);
     expect(state.demoStep).toBeNull();
+    expect(state.demoCompany).toBe("ElbeLogistik GmbH");
   });
 });

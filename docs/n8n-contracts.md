@@ -14,7 +14,7 @@ Supabase Edge Function. Schemas live in `src/lib/talent.ts`; validation and mock
 
 ## Mock mode
 
-Mocks are used when the `MOCK_AI` secret is `true` or `app_settings.mock_ai` is on (University → Settings).
+Mocks are used when the `MOCK_AI` secret is `true` or `app_settings.mock_ai` is on (a database setting, `app_settings.mock_ai`).
 The demo workspace always uses mocks, never calls n8n and does not write to `ai_calls`.
 To test n8n, sign in with a real account and switch mock mode off.
 
@@ -169,7 +169,7 @@ Response
 
 ## POST /assess-submission
 
-Triggered by: student or reviewer. Return one result per evaluation criterion. A `skill_id` that is not a criterion rejects the whole response. The response is strict: no extra top-level keys (no overall score). `status` is `demonstrated`, `partially_demonstrated`, `not_demonstrated` or `not_evaluable`.
+Triggered by: student or company. Return one result per evaluation criterion. A `skill_id` that is not a criterion rejects the whole response. The response is strict: no extra top-level keys (no overall score). `status` is `demonstrated`, `partially_demonstrated`, `not_demonstrated` or `not_evaluable`.
 
 Request
 
@@ -233,7 +233,7 @@ Response
         "Submission summary: Night-shift breakdowns correlate with longer operating intervals. Interpolation preserves coverage, while duplicate readings were removed. Correlation is not evidence of a causal mechanism."
       ],
       "confidence": "low",
-      "reasoning": "Mock suggestion based on supplied narrative only; a reviewer must inspect the actual work."
+      "reasoning": "Mock suggestion based on supplied narrative only; the company must inspect the actual work."
     },
     {
       "criterion": "Responsible handling of missing data",
@@ -243,7 +243,7 @@ Response
         "Reflection: I switched from dropping missing rows to interpolation because dropping removed most night-shift data and biased the comparison."
       ],
       "confidence": "medium",
-      "reasoning": "Mock suggestion based on supplied narrative only; a reviewer must inspect the actual work."
+      "reasoning": "Mock suggestion based on supplied narrative only; the company must inspect the actual work."
     },
     {
       "criterion": "Clear communication",
@@ -253,7 +253,7 @@ Response
         "Submission summary: Night-shift breakdowns correlate with longer operating intervals. Interpolation preserves coverage, while duplicate readings were removed. Correlation is not evidence of a causal mechanism."
       ],
       "confidence": "low",
-      "reasoning": "Mock suggestion based on supplied narrative only; a reviewer must inspect the actual work."
+      "reasoning": "Mock suggestion based on supplied narrative only; the company must inspect the actual work."
     }
   ],
   "not_evaluable_notes": [
@@ -264,7 +264,7 @@ Response
 
 ## POST /match-candidates
 
-Triggered by: admin. Only shared evidence is sent (two candidates shown). `evidence_level` is `Verified`, `Reviewed` or `Linked`. `coverage` is `full`, `partial` or `none`. Do not score or rank people; matches for unknown `student_id`s are dropped.
+Triggered by: company (for its own requirement). Only shared evidence is sent (two candidates shown). `evidence_level` is `Verified` or `Linked`. `coverage` is `full`, `partial` or `none`. Do not score or rank people; matches for unknown `student_id`s are dropped.
 
 Request
 

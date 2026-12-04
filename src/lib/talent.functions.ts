@@ -50,18 +50,14 @@ export const validateSubmission = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ id: z.string().uuid(), assessment: assessmentSchema }))
   .handler(async ({ data, context }) => {
-    const role = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "reviewer",
-    });
-    if (role.error || !role.data)
-      throw new Error("Only a university reviewer can validate evidence.");
     const sub = await context.supabase
       .from("submissions")
-      .select("*,challenges(title,domain,content)")
+      .select("*,challenges(owner_id,title,domain,content)")
       .eq("id", data.id)
       .single();
     if (sub.error) throw new Error(sub.error.message);
+    if (sub.data.challenges?.owner_id !== context.userId)
+      throw new Error("Only the company that owns this challenge can validate evidence.");
     if (!sub.data.ai_assessment) throw new Error("Assess the submission before human validation.");
     if (sub.data.human_assessment) throw new Error("This submission has already been validated.");
     const criteria = z

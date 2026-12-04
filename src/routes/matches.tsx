@@ -9,7 +9,7 @@ export const Route = createFileRoute("/matches")({
   head: () =>
     meta(
       "Competency matching",
-      "Competency matching for the internal, human-reviewed OVGU Talent Pool.",
+      "Competency matching on Talent Pool, with human-reviewed evidence.",
     ),
   component: MatchesPage,
 });

@@ -3,9 +3,6 @@ import { ProfileView } from "@/components/talent-views";
 import { meta } from "@/lib/talent";
 export const Route = createFileRoute("/profile")({
   head: () =>
-    meta(
-      "Competency profile",
-      "Competency profile for the internal, human-reviewed OVGU Talent Pool.",
-    ),
+    meta("Competency profile", "Competency profile on Talent Pool, with human-reviewed evidence."),
   component: ProfileView,
 });

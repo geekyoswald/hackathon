@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  canRequestWorkReview,
   initialLinkedWork,
   linkedWorkEvidence,
   sortCandidateEvidence,
@@ -19,15 +18,13 @@ describe("Linked work evidence", () => {
     expect(initialLinkedWork.filter((w) => w.type === "paper")).toHaveLength(1);
   });
 
-  it("seeds one Linked skill and one Reviewed by Dr. Anna Weber", () => {
-    const suggestions = initialLinkedWork.flatMap((w) => w.suggestions);
-    expect(suggestions.filter((s) => s.status === "confirmed")).toHaveLength(1);
-    const reviewed = suggestions.filter((s) => s.status === "reviewed");
-    expect(reviewed).toHaveLength(1);
-    expect(reviewed[0]?.reviewer_name).toBe("Dr. Anna Weber");
+  it("keeps confirmed external work at Linked level", () => {
+    const evidence = linkedWorkEvidence(initialLinkedWork);
+    expect(evidence.length).toBeGreaterThan(0);
+    expect(evidence.every((e) => e.evidence_level === "Linked")).toBe(true);
   });
 
-  it("orders evidence Verified, Reviewed, then Linked", () => {
+  it("orders Verified evidence before Linked", () => {
     const evidence: CandidateEvidence[] = [
       {
         skill_id: "git",
@@ -47,19 +44,9 @@ describe("Linked work evidence", () => {
         visible: true,
         evidence_level: "Verified",
       },
-      {
-        skill_id: "research",
-        level: "intermediate",
-        domain: "Research",
-        date: "2026-01-01",
-        challenge_title: "Paper",
-        visible: true,
-        evidence_level: "Reviewed",
-      },
     ];
     expect(sortCandidateEvidence(evidence).map((e) => e.evidence_level)).toEqual([
       "Verified",
-      "Reviewed",
       "Linked",
     ]);
   });
@@ -81,15 +68,6 @@ describe("Linked work evidence", () => {
     const remaining = withoutConnectionWork(initialLinkedWork, "demo-github");
     expect(remaining.some((w) => w.type === "repo")).toBe(false);
     expect(remaining.map((w) => w.id)).toEqual(["work-paper"]);
-  });
-
-  it("requires a confirmed skill before requesting review", () => {
-    const repo = initialLinkedWork.find((w) => w.id === "work-forklift");
-    const ecg = initialLinkedWork.find((w) => w.id === "work-ecg");
-    if (!repo || !ecg) throw new Error("Missing fictional linked work");
-    expect(canRequestWorkReview(repo)).toBe(false);
-    expect(canRequestWorkReview({ ...ecg, review_status: "none" })).toBe(true);
-    expect(canRequestWorkReview(ecg)).toBe(false);
   });
 
   it("validates the AI suggestion contract", () => {

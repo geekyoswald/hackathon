@@ -20,23 +20,18 @@ export const aiProxy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(requestSchema)
   .handler(async ({ data, context }) => {
-    const needed =
-      data.endpoint === "match-candidates"
-        ? "admin"
-        : data.endpoint === "assess-submission" || data.endpoint === "suggest-skills-from-work"
-          ? "student"
-          : "company";
+    const allowed =
+      data.endpoint === "suggest-skills-from-work"
+        ? ["student"]
+        : data.endpoint === "assess-submission"
+          ? ["student", "company"]
+          : ["company"];
     const { data: roles, error: roleError } = await context.supabase
       .from("user_roles")
       .select("role")
       .eq("user_id", context.userId);
     if (roleError) throw new Error(roleError.message);
-    if (
-      !roles?.some(
-        (r) =>
-          r.role === needed || (r.role === "reviewer" && data.endpoint === "assess-submission"),
-      )
-    )
+    if (!roles?.some((r) => allowed.includes(r.role)))
       throw new Error("This action is not available for your account role.");
     if (JSON.stringify(data.input).length > 100000) throw new Error("Request is too large");
     // All private AI payloads are reconstructed from RLS-readable records; caller cannot supply candidate evidence.
@@ -46,6 +41,7 @@ export const aiProxy = createServerFn({ method: "POST" })
         .from("requirements")
         .select("title,description,skills,companies(name)")
         .eq("id", String(data.input["requirement_id"]))
+        .eq("owner_id", context.userId)
         .single();
       if (req.error) throw new Error(req.error.message);
       const ev = await context.supabase
@@ -90,7 +86,7 @@ export const aiProxy = createServerFn({ method: "POST" })
           domain: "External work",
           date: work.created_at,
           challenge_title: work.title,
-          evidence_level: skill.status === "reviewed" ? "Reviewed" : "Linked",
+          evidence_level: "Linked",
         });
         groups.set(work.student_id, list);
       }

@@ -3,6 +3,6 @@ import { SubmissionsView } from "@/components/talent-views";
 import { meta } from "@/lib/talent";
 export const Route = createFileRoute("/submissions")({
   head: () =>
-    meta("My submissions", "My submissions for the internal, human-reviewed OVGU Talent Pool."),
+    meta("My submissions", "My submissions on Talent Pool, with human-reviewed evidence."),
   component: SubmissionsView,
 });

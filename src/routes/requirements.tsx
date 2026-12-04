@@ -9,7 +9,7 @@ export const Route = createFileRoute("/requirements")({
   head: () =>
     meta(
       "Company requirements",
-      "Company requirements for the internal, human-reviewed OVGU Talent Pool.",
+      "Company requirements on Talent Pool, with human-reviewed evidence.",
     ),
   component: RequirementsPage,
 });

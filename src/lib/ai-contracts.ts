@@ -134,7 +134,7 @@ export const mock = (endpoint: z.infer<typeof endpointSchema>, input: Record<str
         ],
         confidence: r.skill_id === "cleaning" ? "medium" : "low",
         reasoning:
-          "Mock suggestion based on supplied narrative only; a reviewer must inspect the actual work.",
+          "Mock suggestion based on supplied narrative only; the company must inspect the actual work.",
       })),
     };
   }
@@ -186,7 +186,7 @@ export const mock = (endpoint: z.infer<typeof endpointSchema>, input: Record<str
               skill_id: z.string(),
               domain: z.string(),
               date: z.string(),
-              evidence_level: z.enum(["Verified", "Reviewed", "Linked"]).optional(),
+              evidence_level: z.enum(["Verified", "Linked"]).optional(),
             }),
           ),
         }),

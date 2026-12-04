@@ -9,6 +9,8 @@ import {
   assessmentSchema,
   catalog,
   challengeSchema,
+  demoCompanyName,
+  initialRequirements,
   evidenceFromApproval,
   extractedSchema,
   pendingReviewStatus,
@@ -32,7 +34,7 @@ function useDemoStory() {
       t.resetDemo();
       t.setRequirements((list) => [storyRequirement, ...list]);
       t.setRole("Company");
-      t.addAudit("Requirement created", null, storyRequirement, "ElbeLogistik GmbH");
+      t.addAudit("Requirement created", null, storyRequirement, demoCompanyName);
       await navigate({ to: "/requirements", search: { id: storyIds.requirement } });
     }
     if (step === 1) {
@@ -61,11 +63,13 @@ function useDemoStory() {
         t.setChallenges((list) => [created, ...list]);
         challenge = created;
       }
-      t.setRole("University");
+      t.setRole("Company");
       await navigate({ to: "/review", search: { challenge: storyIds.challenge } });
     }
     if (step === 2) {
       const challenge = t.challenges.find((c) => c.id === storyIds.challenge);
+      if (challenge?.status === "Rejected")
+        throw new Error("You rejected this draft. Reset demo data to run the story again.");
       if (challenge && challenge.status !== "Published") {
         t.setChallenges((list) =>
           list.map((c) => (c.id === challenge.id ? { ...c, status: "Published" } : c)),
@@ -77,7 +81,7 @@ function useDemoStory() {
           "Challenge approved and published",
           challenge.original,
           challenge.content,
-          "Dr. Anna Weber",
+          demoCompanyName,
         );
       }
       if (!t.submissions.some((s) => s.id === storyIds.submission)) {
@@ -98,7 +102,7 @@ function useDemoStory() {
           list.map((s) => (s.id === submission.id ? { ...s, ai, status: pendingReviewStatus } : s)),
         );
       }
-      t.setRole("University");
+      t.setRole("Company");
       await navigate({ to: "/review/$id", params: { id: storyIds.submission } });
     }
     if (step === 4) {
@@ -109,13 +113,13 @@ function useDemoStory() {
           ...submission.ai,
           results: submission.ai.results.map((r) => ({
             ...r,
-            reasoning: "Reviewer agreed with the AI suggestion.",
+            reasoning: "The company agreed with the AI suggestion.",
           })),
         };
         const added = evidenceFromApproval(
           human,
           challenge,
-          "Dr. Anna Weber",
+          demoCompanyName,
           new Date().toISOString().slice(0, 10),
         );
         t.setSubmissions((list) =>
@@ -124,8 +128,8 @@ function useDemoStory() {
           ),
         );
         t.setEvidence((list) => [...added, ...list]);
-        t.addAudit("Assessment validated", submission.ai, human, "Dr. Anna Weber");
-        t.addAudit("Evidence added to student profile (private)", null, added, "Dr. Anna Weber");
+        t.addAudit("Assessment validated", submission.ai, human, demoCompanyName);
+        t.addAudit("Evidence added to student profile (private)", null, added, demoCompanyName);
       }
       t.setRole("Student");
       await navigate({ to: "/profile" });
@@ -140,7 +144,8 @@ function useDemoStory() {
         { title: "ecg-noise-filter", visible: true },
         "Lena Fischer",
       );
-      t.setRole("University");
+      t.setDemoCompany(initialRequirements[1]!.company);
+      t.setRole("Company");
       await navigate({
         to: "/matches",
         search: { requirement: storyIds.matchRequirement, run: true },

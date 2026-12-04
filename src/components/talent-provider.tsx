@@ -30,17 +30,13 @@ import {
 } from "@/lib/talent";
 import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
-const roleMap = {
-  student: "Student",
-  company: "Company",
-  reviewer: "University",
-  admin: "University",
-} as const;
+// Legacy database roles `reviewer` and `admin` have no workspace of their own.
+const roleMap: Partial<Record<string, Role>> = { company: "Company", student: "Student" };
 const initialAudit: Audit[] = [
   {
     id: "a1",
     action: "Assessment validated",
-    actor: "Dr. Anna Weber",
+    actor: "ElbeLogistik GmbH",
     date: "2026-11-24T10:20:00",
     original: initialSubmissions[0]?.ai,
     edited: initialSubmissions[0]?.human,
@@ -48,7 +44,7 @@ const initialAudit: Audit[] = [
   {
     id: "a2",
     action: "Challenge approved and published",
-    actor: "Dr. Anna Weber",
+    actor: "ElbeLogistik GmbH",
     date: "2026-11-18T14:30:00",
     original: initialChallenges[0]?.original,
     edited: initialChallenges[0]?.content,
@@ -63,6 +59,7 @@ function useTalentState() {
   const [role, setRole] = useState<Role>("Student");
   const [user, setUser] = useState<User | null>(null);
   const [demo, setDemo] = useState(true);
+  const [demoCompany, setDemoCompany] = useState(demoCompanyName);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -75,7 +72,6 @@ function useTalentState() {
   const [audit, setAudit] = useState<Audit[]>(initialAudit);
   const [demoStep, setDemoStep] = useState<number | null>(null);
   const [calls, setCalls] = useState<AiCall[]>([]);
-  const [mockAi, setMockAi] = useState(true);
   const [demoProfile, setDemoProfile] = useState(initialProfile);
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -114,14 +110,16 @@ function useTalentState() {
       ]);
       if (p.error) throw new Error(p.error.message);
       if (r.error) throw new Error(r.error.message);
-      return { profile: p.data, roles: [...new Set<Role>(r.data.map((v) => roleMap[v.role]))] };
+      // Company accounts also hold the default student role; open their company workspace first.
+      const roles = r.data.flatMap((v) => roleMap[v.role] ?? []).sort((a, b) => a.localeCompare(b));
+      return { profile: p.data, roles };
     },
   });
   const real = useQuery({
     queryKey: ["talent-live", user?.id, demo],
     enabled: !!user && !demo,
     queryFn: async () => {
-      const [c, s, e, r, a, l, setting, lc, lw, ws] = await Promise.all([
+      const [c, s, e, r, a, l, lc, lw, ws] = await Promise.all([
         supabase
           .from("challenges")
           .select("*")
@@ -148,7 +146,6 @@ function useTalentState() {
           .order("created_at", { ascending: false })
           .limit(100),
         supabase.from("ai_calls").select("*").order("created_at", { ascending: false }).limit(100),
-        supabase.from("app_settings").select("mock_ai").eq("id", "global").single(),
         supabase
           .from("linked_connections")
           .select("*")
@@ -165,8 +162,7 @@ function useTalentState() {
           .order("created_at", { ascending: false })
           .limit(500),
       ]);
-      for (const v of [c, s, e, r, a, l, setting, lc, lw, ws])
-        if (v.error) throw new Error(v.error.message);
+      for (const v of [c, s, e, r, a, l, lc, lw, ws]) if (v.error) throw new Error(v.error.message);
       return {
         c: c.data ?? [],
         s: s.data ?? [],
@@ -174,7 +170,6 @@ function useTalentState() {
         r: r.data ?? [],
         a: a.data ?? [],
         l: l.data ?? [],
-        setting: setting.data,
         lc: lc.data ?? [],
         lw: lw.data ?? [],
         ws: ws.data ?? [],
@@ -241,7 +236,7 @@ function useTalentState() {
           challenge_title: e.challenge_title,
           visible: e.visible,
           status: e.status,
-          reviewer: "University reviewer",
+          reviewer: "Challenge owner",
         })),
     );
     setConnections(
@@ -262,8 +257,6 @@ function useTalentState() {
         description: w.description,
         url: w.url,
         visible: w.visible,
-        review_status: w.review_status as LinkedWork["review_status"],
-        ...(w.review_status === "reviewed" ? { reviewer_name: "University reviewer" } : {}),
         created_at: w.created_at,
         metadata: w.metadata as LinkedWork["metadata"],
         suggestions: d.ws
@@ -274,8 +267,7 @@ function useTalentState() {
             level: s.level as "beginner" | "intermediate" | "advanced",
             evidence: s.evidence,
             confidence: s.confidence as "low" | "medium" | "high",
-            status: s.status as "suggested" | "confirmed" | "reviewed",
-            ...(s.status === "reviewed" ? { reviewer_name: "University reviewer" } : {}),
+            status: s.status === "suggested" ? ("suggested" as const) : ("confirmed" as const),
           })),
       })),
     );
@@ -294,7 +286,7 @@ function useTalentState() {
       d.a.map((a) => ({
         id: a.id,
         action: a.action,
-        actor: a.actor_id === user?.id ? "You" : "University reviewer",
+        actor: a.actor_id === user?.id ? "You" : "Another user",
         date: a.created_at,
         original: a.original,
         edited: a.edited,
@@ -311,11 +303,11 @@ function useTalentState() {
         date: l.created_at,
       })),
     );
-    setMockAi(d.setting?.mock_ai ?? true);
   }, [real.data, demo, user?.id, account.data, role]);
   const resetDemo = () => {
     setDemo(true);
     setRole("Student");
+    setDemoCompany(demoCompanyName);
     setChallenges(initialChallenges);
     setRequirements(initialRequirements);
     setEvidence(initialEvidence);
@@ -341,13 +333,7 @@ function useTalentState() {
       {
         id: crypto.randomUUID(),
         action,
-        actor:
-          actor ??
-          (role === "University"
-            ? "Dr. Anna Weber"
-            : role === "Company"
-              ? "ElbeLogistik GmbH"
-              : "Lena Fischer"),
+        actor: actor ?? (role === "Company" ? demoCompany : "Lena Fischer"),
         date: new Date().toISOString(),
         original,
         edited,
@@ -412,12 +398,14 @@ function useTalentState() {
     await router.navigate({ to: "/auth", replace: true });
   };
   // Companies only see their own requirements and challenges.
-  const scope = { demo, userId: user?.id, demoCompany: demoCompanyName };
+  const scope = { demo, userId: user?.id, demoCompany };
   const all = { challenges, requirements, submissions, evidence, linkedWork, audit };
   const visible = role === "Company" ? companyScope(all, scope) : all;
   return {
     role,
     setRole,
+    demoCompany,
+    setDemoCompany,
     user,
     demo,
     ready,
@@ -438,8 +426,6 @@ function useTalentState() {
     setConnections,
     audit: visible.audit,
     calls: role === "Company" ? [] : calls,
-    mockAi,
-    setMockAi,
     demoProfile,
     setDemoProfile,
     runAi,

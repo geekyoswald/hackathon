@@ -34,9 +34,9 @@ use the editor.
 - Keep synthetic demo state separate from authenticated account records; demo role switching must never grant real permissions.
 - Put internal n8n requests in the single authenticated aiProxy server function; validate contracts, reconstruct private payloads through RLS, and log every real call.
 - Maintain separate requirements, challenges, submissions, evidence, roles and audit entities; preserve AI originals separately from human validation.
-- Only the evidence visibility column is student-editable; reviewer approval creates evidence atomically and defaults it to private.
-- New accounts receive only the student role through the signup trigger; higher roles must be assigned by university administration.
-- The UI shows the database `reviewer` and `admin` roles as one "University" role; university staff need both.
+- The product is a neutral platform with two workspaces, Student and Company. The company that owns a challenge accepts it and validates its submissions; the database `reviewer` and `admin` roles are legacy and have no UI.
+- Only the evidence visibility column is student-editable; company approval creates evidence atomically and defaults it to private.
+- New accounts receive only the student role through the signup trigger; the company role must be assigned by the platform operator.
 - Company scoping happens in the Talent provider (`ownedByCompany`) and in challenge read RLS; views read `t.requirements`/`t.challenges` already scoped, so never re-add other companies' rows in views.
 - Submission review lives on its own route (`review_.$id.tsx`, non-nested) so the queue page needs no Outlet.
-- Keep linked-work controls and external-work review in `linked-work.tsx`, with evidence conversion and level ordering in `lib/talent.ts`, so profile, matching and review use the same evidence semantics.
+- Keep linked-work controls in `linked-work.tsx` (external work is only ever Linked), with evidence conversion and level ordering in `lib/talent.ts`, so profile, matching and review use the same evidence semantics.

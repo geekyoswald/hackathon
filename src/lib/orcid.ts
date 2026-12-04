@@ -24,7 +24,7 @@ export const mockOrcidProvider: OrcidProvider = {
       metadata: {
         authors: ["Lena Fischer"],
         year: 2026,
-        venue: "OVGU student research series (fictional demo)",
+        venue: "Student research series (fictional demo)",
         abstract: "A reproducible approach to signal processing with explicit limitations.",
         domain: "Computer science",
       },
