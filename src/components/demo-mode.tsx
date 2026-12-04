@@ -175,8 +175,8 @@ export function DemoButton() {
   const { go, working } = useDemoStory();
   if (!t.demo || t.demoStep !== null) return null;
   return (
-    <Button size="sm" disabled={working} onClick={() => void go(0)}>
-      <Play /> Demo mode
+    <Button size="sm" aria-label="Demo mode" disabled={working} onClick={() => void go(0)}>
+      <Play /> <span className="demo-button-label">Demo mode</span>
     </Button>
   );
 }

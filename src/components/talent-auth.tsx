@@ -6,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { useTalent } from "./talent-provider";
-import lab from "@/assets/talent-lab.jpg.asset.json";
 import { toast } from "sonner";
 export function AuthView() {
   const t = useTalent();
@@ -72,7 +71,6 @@ export function AuthView() {
   return (
     <div className="auth-layout">
       <section className="auth-brand">
-        <img src={lab.url} alt="Students working on practical sensor challenges" />
         <div>
           <Link to="/" className="font-bold text-xl">
             OVGU TALENT POOL

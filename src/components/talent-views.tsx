@@ -499,7 +499,7 @@ function CompanyOverview() {
     <TalentLayout title="Overview">
       <Heading
         title={name}
-        description={`${t.requirements.length} requirements · ${published} published`}
+        description={`${t.requirements.length} ${t.requirements.length === 1 ? "requirement" : "requirements"} · ${published} published`}
         action={
           <Button asChild>
             <Link to="/requirements" search={{ new: true }}>
@@ -624,7 +624,9 @@ export function ChallengesView() {
         </select>
       </div>
       <div className="section-heading">
-        <h2>{list.length} challenges</h2>
+        <h2>
+          {list.length} {list.length === 1 ? "challenge" : "challenges"}
+        </h2>
       </div>
       <div className="challenge-grid">
         {list.map((c, i) => (
@@ -2443,10 +2445,12 @@ export function AuditView() {
           <ScrollText />
           Human actions & approvals
         </Button>
-        <Button variant={tab === "ai" ? "default" : "outline"} onClick={() => setTab("ai")}>
-          <Sparkles />
-          AI call logs
-        </Button>
+        {t.role !== "Company" && (
+          <Button variant={tab === "ai" ? "default" : "outline"} onClick={() => setTab("ai")}>
+            <Sparkles />
+            AI call logs
+          </Button>
+        )}
         <span className="text-xs text-muted-foreground ml-auto">
           {t.demo ? "Demo session history" : "Private account history"}
         </span>
@@ -2504,6 +2508,9 @@ export function AuditView() {
               </div>
             </div>
           ))}
+      {tab === "audit" && !t.audit.length && (
+        <Empty title="No actions yet" description="Your approvals and changes will appear here." />
+      )}
       {tab === "ai" && !t.calls.length && (
         <Empty
           title="No AI calls in this session"

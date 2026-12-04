@@ -1875,3 +1875,18 @@
 .page.with-demo-bar {
   padding-bottom: 250px;
 }
+@media (max-width: 640px) {
+  .topbar {
+    padding: 0 16px;
+    gap: 8px;
+  }
+  .topbar-title,
+  .demo-button-label {
+    display: none;
+  }
+  .topbar-tools {
+    min-width: 0;
+    margin-left: auto;
+    gap: 8px;
+  }
+}

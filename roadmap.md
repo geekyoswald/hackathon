@@ -11,3 +11,6 @@
 - [x] Seed Lena’s linked work and verify student, reviewer and company flows
 
 - [ ] Live n8n verification — waiting for N8N_BASE_URL and N8N_SECRET; user skipped credentials, mock mode remains enabled.
+- [x] Company isolation in views, declutter, review screen detail, n8n contracts, guided demo mode
+- [ ] Apply docs/pending-sql/0006_company_isolation.sql through Lovable and test with real company accounts
+- [ ] Configure GitHub OAuth, then set VITE_GITHUB_OAUTH=true
