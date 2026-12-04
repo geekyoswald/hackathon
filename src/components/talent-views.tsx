@@ -1398,59 +1398,67 @@ export function RequirementsView({
           </Button>
           <h2 className="text-xl font-semibold">{r.title}</h2>
           <p className="text-xs text-muted-foreground leading-7 mt-2">{r.description}</p>
-          <div className="detail-section mt-5">
-            <h2>Extracted competencies</h2>
-            <div className="skill-tags">
-              {r.skills.map((s) => (
-                <span key={s.skill_id} className="skill-tag">
-                  {s.name} · {s.level}
-                </span>
-              ))}
-            </div>
-            <AiWhy value={r.skills} />
-          </div>
-          <div className="coverage-line">
-            <div>
-              <strong>
-                {t.demo
-                  ? demoCandidates.filter((c) =>
-                      c.evidence.some(
-                        (e) => e.visible && r.skills.some((s) => s.skill_id === e.skill_id),
-                      ),
-                    ).length
-                  : new Set(
-                      t.evidence
-                        .filter((e) => e.visible && r.skills.some((s) => s.skill_id === e.skill_id))
-                        .map((e) => e.student_id),
-                    ).size}{" "}
-                students already have reviewed evidence for these skills
-              </strong>
-              <p>
-                {t.demo
-                  ? "Missing coverage: " +
-                    (r.skills
-                      .filter(
-                        (s) =>
-                          !demoCandidates.some((c) =>
-                            c.evidence.some((e) => e.visible && e.skill_id === s.skill_id),
+          {!r.skills.length ? (
+            <p className="coverage-line">Skills have not been extracted yet.</p>
+          ) : (
+            <>
+              <div className="detail-section mt-5">
+                <h2>Extracted competencies</h2>
+                <div className="skill-tags">
+                  {r.skills.map((s) => (
+                    <span key={s.skill_id} className="skill-tag">
+                      {s.name} · {s.level}
+                    </span>
+                  ))}
+                </div>
+                <AiWhy value={r.skills} />
+              </div>
+              <div className="coverage-line">
+                <div>
+                  <strong>
+                    {t.demo
+                      ? demoCandidates.filter((c) =>
+                          c.evidence.some(
+                            (e) => e.visible && r.skills.some((s) => s.skill_id === e.skill_id),
                           ),
-                      )
-                      .map((s) => s.name)
-                      .join(", ") || "All required skills have some coverage.")
-                  : "Missing coverage: " +
-                    (r.skills
-                      .filter(
-                        (s) => !t.evidence.some((e) => e.visible && e.skill_id === s.skill_id),
-                      )
-                      .map((s) => s.name)
-                      .join(", ") || "All required skills have some coverage.")}
-              </p>
-            </div>
-            <Link to="/matches">
-              Review coverage <ArrowUpRight />
-            </Link>
-          </div>
-          {canCreate && !draft && (
+                        ).length
+                      : new Set(
+                          t.evidence
+                            .filter(
+                              (e) => e.visible && r.skills.some((s) => s.skill_id === e.skill_id),
+                            )
+                            .map((e) => e.student_id),
+                        ).size}{" "}
+                    students already have reviewed evidence for these skills
+                  </strong>
+                  <p>
+                    {t.demo
+                      ? "Missing coverage: " +
+                        (r.skills
+                          .filter(
+                            (s) =>
+                              !demoCandidates.some((c) =>
+                                c.evidence.some((e) => e.visible && e.skill_id === s.skill_id),
+                              ),
+                          )
+                          .map((s) => s.name)
+                          .join(", ") || "All required skills have some coverage.")
+                      : "Missing coverage: " +
+                        (r.skills
+                          .filter(
+                            (s) => !t.evidence.some((e) => e.visible && e.skill_id === s.skill_id),
+                          )
+                          .map((s) => s.name)
+                          .join(", ") || "All required skills have some coverage.")}
+                  </p>
+                </div>
+                <Link to="/matches">
+                  Review coverage <ArrowUpRight />
+                </Link>
+              </div>
+            </>
+          )}
+          {canCreate && !draft && r.skills.length > 0 && (
             <div className="form-actions">
               <select
                 className="field w-auto"
@@ -1919,8 +1927,8 @@ function ReviewDetail({ submission: s }: { submission: Submission }) {
             new Date().toISOString().slice(0, 10),
           );
           t.setEvidence((list) => [
-            ...list.filter((e) => !added.some((n) => n.id === e.id)),
             ...added,
+            ...list.filter((e) => !added.some((n) => n.id === e.id)),
           ]);
           t.addAudit("Evidence added to student profile (private)", null, added);
         }
